@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "SmartSpenders",
+    "slug": "smartspenders",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#0E1116"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.smartspenders.app"
+    },
+    "android": {
+      "edgeToEdgeEnabled": true,
+      "predictiveBackGestureEnabled": false,
+      "package": "com.smartspenders.app"
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}
