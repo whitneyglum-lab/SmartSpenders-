@@ -36,18 +36,51 @@ jobs:
           CI: "true"
         run: npx expo export --platform web --output-dir dist
 
-      - name: Disable Jekyll and add SPA 404
+      - name: Inject diagnostics + .nojekyll
         run: |
           touch dist/.nojekyll
+          # Inject visible loading text + global error handler into index.html
+          python3 <<'PYEOF'
+          import re, pathlib, sys
+          p = pathlib.Path("dist/index.html")
+          html = p.read_text()
+          inject_body = '''
+          <div id="ss-diag" style="position:fixed;top:0;left:0;right:0;padding:14px 16px;background:#0E1116;color:#7CF5C5;font:14px -apple-system,system-ui,sans-serif;z-index:99999;border-bottom:1px solid #1F2630">
+            SmartSpenders diagnostic: HTML loaded. Waiting for JS bundle...
+          </div>
+          <script>
+            (function(){
+              var d = document.getElementById('ss-diag');
+              window.addEventListener('error', function(e){
+                if (d) { d.style.color='#FF8A8A'; d.textContent = 'JS error: ' + (e.message||'unknown') + ' @ ' + (e.filename||'?') + ':' + (e.lineno||'?'); }
+              });
+              window.addEventListener('unhandledrejection', function(e){
+                if (d) { d.style.color='#FF8A8A'; d.textContent = 'Unhandled promise: ' + (e.reason && (e.reason.message||e.reason)); }
+              });
+              // After 5s, if root is still empty, show that
+              setTimeout(function(){
+                var root = document.getElementById('root');
+                if (d && root && root.children.length === 0) {
+                  d.style.color='#FFB347';
+                  d.textContent = 'JS loaded? Bundle src tag count: ' + document.scripts.length + '. Root div is empty.';
+                } else if (d && root && root.children.length > 0) {
+                  d.style.color='#7CF5C5';
+                  d.textContent = 'App mounted OK';
+                  setTimeout(function(){ d.remove(); }, 2000);
+                }
+              }, 5000);
+            })();
+          </script>
+          '''
+          html = html.replace('<div id="root"></div>', inject_body + '<div id="root"></div>')
+          p.write_text(html)
+          print("Patched index.html — first 1500 chars:")
+          print(html[:1500])
+          PYEOF
           cp dist/index.html dist/404.html
-          echo "dist/ contents after patching:"
-          ls -la dist
           echo "---"
-          echo "index.html script tags:"
-          grep -E '<script' dist/index.html || true
-          echo "---"
-          echo "All bundle files:"
-          find dist/_expo -type f
+          echo "dist/ tree:"
+          find dist -type f | head -40
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
