@@ -27,18 +27,8 @@ jobs:
         with:
           node-version: 20
 
-      - name: Print environment
-        run: |
-          node --version
-          npm --version
-          echo "Files in repo:"
-          ls -la
-
       - name: Install dependencies
         run: npm install --no-audit --no-fund --legacy-peer-deps
-
-      - name: Verify Expo is installed
-        run: npx expo --version
 
       - name: Export web build
         env:
@@ -46,11 +36,18 @@ jobs:
           CI: "true"
         run: npx expo export --platform web --output-dir dist
 
-      - name: List build output
+      - name: Disable Jekyll and add SPA 404
         run: |
-          echo "dist/ contents:"
-          ls -la dist || echo "dist/ does not exist"
-          find dist -type f | head -50 || true
+          touch dist/.nojekyll
+          cp dist/index.html dist/404.html
+          echo "dist/ contents after patching:"
+          ls -la dist
+          echo "---"
+          echo "index.html script tags:"
+          grep -E '<script' dist/index.html || true
+          echo "---"
+          echo "All bundle files:"
+          find dist/_expo -type f
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
