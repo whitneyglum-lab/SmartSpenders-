@@ -36,69 +36,20 @@ jobs:
           CI: "true"
         run: npx expo export --platform web --output-dir dist
 
-      - name: Inject diagnostics + .nojekyll
+      - name: Post-process for GitHub Pages
         run: |
           touch dist/.nojekyll
-          python3 <<'PYEOF'
-          import pathlib
-          p = pathlib.Path("dist/index.html")
-          html = p.read_text()
-          inject = '''
-          <div id="ss-diag" style="position:fixed;top:0;left:0;right:0;padding:14px 16px;background:#0E1116;color:#7CF5C5;font:12px/1.4 -apple-system,system-ui,sans-serif;z-index:99999;border-bottom:1px solid #1F2630;white-space:pre-wrap;word-break:break-all">
-            Starting diagnostic...
-          </div>
-          <script>
-            (function(){
-              var d = document.getElementById('ss-diag');
-              var log = [];
-              function show(){ if (d) d.textContent = log.join('\\n'); }
-              function add(s){ log.push(s); show(); }
-              add('HTML loaded at ' + new Date().toISOString());
-              add('Location: ' + location.href);
-              window.addEventListener('error', function(e){
-                add('window error: ' + (e.message||'?') + ' @ ' + (e.filename||'?') + ':' + (e.lineno||'?'));
-              }, true);
-              window.addEventListener('unhandledrejection', function(e){
-                add('unhandledrejection: ' + (e.reason && (e.reason.message||e.reason)));
-              });
-              var bundleScript = Array.from(document.scripts).find(function(s){ return s.src && s.src.indexOf('_expo') !== -1; });
-              if (!bundleScript) {
-                add('NO bundle script tag found');
-              } else {
-                add('Bundle src: ' + bundleScript.src);
-                bundleScript.addEventListener('load', function(){ add('Bundle script LOAD event fired'); });
-                bundleScript.addEventListener('error', function(){ add('Bundle script ERROR event fired'); });
-                fetch(bundleScript.src).then(function(r){
-                  add('Bundle HTTP: ' + r.status + ' ' + r.statusText);
-                  add('Content-Type: ' + r.headers.get('content-type'));
-                  return r.text();
-                }).then(function(t){
-                  add('Bundle bytes: ' + t.length);
-                  add('Bundle first 80 chars: ' + t.slice(0,80));
-                }).catch(function(err){ add('Bundle fetch err: ' + err.message); });
-              }
-              setTimeout(function(){
-                var root = document.getElementById('root');
-                add('After 5s — root children: ' + (root ? root.children.length : 'NO root'));
-                add('Script tag count: ' + document.scripts.length);
-              }, 5000);
-              setTimeout(function(){
-                var root = document.getElementById('root');
-                if (root && root.children.length > 0 && d) {
-                  d.style.color = '#7CF5C5';
-                  add('APP MOUNTED. Hiding banner in 3s.');
-                  setTimeout(function(){ d.remove(); }, 3000);
-                }
-              }, 8000);
-            })();
-          </script>
-          '''
-          html = html.replace('<div id="root"></div>', inject + '<div id="root"></div>')
-          p.write_text(html)
-          PYEOF
+          if [ -d "dist/_expo" ]; then
+            mv dist/_expo dist/expo
+            sed -i 's|/_expo/|/expo/|g' dist/index.html
+            find dist -name '*.html' -exec sed -i 's|/_expo/|/expo/|g' {} \;
+          fi
           cp dist/index.html dist/404.html
-          echo "Tree:"
+          echo "Final dist/ layout:"
           find dist -type f | head -40
+          echo "---"
+          echo "index.html script tags:"
+          grep -oE '<script[^>]*>' dist/index.html || true
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
