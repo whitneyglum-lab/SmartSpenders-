@@ -1,10 +1,10 @@
-# Smoke test status: FAIL
+# Smoke test status: PASS
 
-- run_id: 26108584931
-- triggered_by_sha: 02e62509477942445215f3ff64f96cfe92a0981d
-- timestamp: 2026-05-19T15:55:56Z
+- run_id: 26108969546
+- triggered_by_sha: c618880e79563fe03302141a5a58b0db459c375b
+- timestamp: 2026-05-19T15:58:33Z
 - page_url: https://whitney-fd.github.io/SmartSpenders-/
-- exit_code: 1
+- exit_code: 0
 - install_outcome: success
 - smoke_outcome: success
 
@@ -15,9 +15,9 @@ npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and cont
 npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
 
-added 643 packages in 19s
+added 642 packages in 20s
 
-added 3 packages, and audited 647 packages in 2s
+added 3 packages, and audited 646 packages in 2s
 
 54 packages are looking for funding
   run `npm fund` for details
@@ -72,176 +72,9 @@ INSTALL_EXIT=0
 
 ## Smoke output (last 20KB)
 ```
-ndex-894d7ff067fd29a26c78be3a5d22a87b.js:49:173595
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:38:259
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:37:248
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
+Smoke-testing: https://whitney-fd.github.io/SmartSpenders-/
+
+--- Attempt 1 ---
 Initial response: 200
-Attempt failed: page.waitForFunction: Timeout 30000ms exceeded.
-
---- Attempt 2 ---
-PAGE-ERR: pageerror: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-Error: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:49:173595
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:38:259
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:37:248
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-Initial response: 200
-Attempt failed: page.waitForFunction: Timeout 30000ms exceeded.
-
---- Attempt 3 ---
-PAGE-ERR: pageerror: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-Error: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:49:173595
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:38:259
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:37:248
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-Initial response: 200
-Attempt failed: page.waitForFunction: Timeout 30000ms exceeded.
-
---- Attempt 4 ---
-PAGE-ERR: pageerror: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-Error: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:49:173595
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:38:259
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:37:248
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-Initial response: 200
-Attempt failed: page.waitForFunction: Timeout 30000ms exceeded.
-
---- Attempt 5 ---
-PAGE-ERR: pageerror: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-Error: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:49:173595
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:38:259
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:37:248
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-Initial response: 200
-Attempt failed: page.waitForFunction: Timeout 30000ms exceeded.
-
---- Attempt 6 ---
-PAGE-ERR: pageerror: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-Error: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:49:173595
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:38:259
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:37:248
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-Initial response: 200
-Attempt failed: page.waitForFunction: Timeout 30000ms exceeded.
-
-=== FAILURE — gathering diagnostics ===
-Last error: page.waitForFunction: Timeout 30000ms exceeded.
-Page console messages: 0
-Page errors: 6
-Request failures: 0
-
-=== PAGE ERRORS ===
-pageerror: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-Error: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:49:173595
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:38:259
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:37:248
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-pageerror: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-Error: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:49:173595
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:38:259
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:37:248
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-pageerror: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-Error: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:49:173595
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:38:259
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:37:248
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-pageerror: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-Error: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:49:173595
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:38:259
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:37:248
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-pageerror: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-Error: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:49:173595
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:38:259
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:37:248
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-pageerror: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-Error: Minified React error #527; visit https://react.dev/errors/527?args[]=19.1.0&args[]=19.2.6 for the full message or use the non-minified dev environment for full errors and additional helpful warnings.
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:49:173595
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:38:259
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
-    at a (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:1556)
-    at i (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:586)
-    at https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:37:248
-    at f (https://whitney-fd.github.io/SmartSpenders-/expo/static/js/web/index-894d7ff067fd29a26c78be3a5d22a87b.js:2:2060)
+App mounted. #root text snippet: 🚀SmartSpendersAges 9–12Littles5–8Tweens9–12Teens13–18Hey, JulesDecide what you really want.You have$84.00$18per week earning12🔥day streak25%parent matchClosest dream11 wk to go🎮Nintendo Switch 2$21
 ```
