@@ -102,10 +102,15 @@ jobs:
         with:
           node-version: 20
 
-      - name: Install Playwright + Chromium
+      - name: Install (with legacy-peer-deps) + Playwright
+        id: install
+        continue-on-error: true
         run: |
-          npm install --no-save playwright
-          npx playwright install chromium
+          set -x
+          npm install --no-audit --no-fund --legacy-peer-deps 2>&1 | tee install.log
+          npm install --no-save --legacy-peer-deps playwright 2>&1 | tee -a install.log
+          npx playwright install chromium 2>&1 | tee -a install.log
+          echo "INSTALL_EXIT=$?" >> install.log
 
       - name: Run smoke test
         id: smoke
@@ -113,13 +118,17 @@ jobs:
         env:
           PAGE_URL: ${{ needs.build-and-deploy.outputs.page_url }}
         run: |
+          set -x
+          echo "PAGE_URL=$PAGE_URL"
           node scripts/smoke-test.mjs 2>&1 | tee smoke-output.txt
           echo "exitcode=${PIPESTATUS[0]}" > smoke-meta.txt
+          cat smoke-meta.txt
 
       - name: Write smoke status to main
         if: always()
         run: |
-          EXITCODE=$(grep -oE '[0-9]+' smoke-meta.txt 2>/dev/null | head -1 || echo unknown)
+          EXITCODE=$(grep -oE '[0-9]+' smoke-meta.txt 2>/dev/null | head -1)
+          [ -z "$EXITCODE" ] && EXITCODE="never_ran"
           PASS_OR_FAIL=$([ "$EXITCODE" = "0" ] && echo "PASS" || echo "FAIL")
           {
             echo "# Smoke test status: $PASS_OR_FAIL"
@@ -129,10 +138,17 @@ jobs:
             echo "- timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "- page_url: ${{ needs.build-and-deploy.outputs.page_url }}"
             echo "- exit_code: $EXITCODE"
+            echo "- install_outcome: ${{ steps.install.outcome }}"
+            echo "- smoke_outcome: ${{ steps.smoke.outcome }}"
             echo ""
-            echo "## Smoke output (last 25KB)"
+            echo "## Install log (last 8KB)"
             echo '```'
-            tail -c 25000 smoke-output.txt 2>/dev/null || echo "no output"
+            tail -c 8000 install.log 2>/dev/null || echo "no install log"
+            echo '```'
+            echo ""
+            echo "## Smoke output (last 20KB)"
+            echo '```'
+            tail -c 20000 smoke-output.txt 2>/dev/null || echo "no smoke output"
             echo '```'
           } > SMOKE_STATUS.md
           git config user.name "github-actions[bot]"
