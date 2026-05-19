@@ -39,47 +39,65 @@ jobs:
       - name: Inject diagnostics + .nojekyll
         run: |
           touch dist/.nojekyll
-          # Inject visible loading text + global error handler into index.html
           python3 <<'PYEOF'
-          import re, pathlib, sys
+          import pathlib
           p = pathlib.Path("dist/index.html")
           html = p.read_text()
-          inject_body = '''
-          <div id="ss-diag" style="position:fixed;top:0;left:0;right:0;padding:14px 16px;background:#0E1116;color:#7CF5C5;font:14px -apple-system,system-ui,sans-serif;z-index:99999;border-bottom:1px solid #1F2630">
-            SmartSpenders diagnostic: HTML loaded. Waiting for JS bundle...
+          inject = '''
+          <div id="ss-diag" style="position:fixed;top:0;left:0;right:0;padding:14px 16px;background:#0E1116;color:#7CF5C5;font:12px/1.4 -apple-system,system-ui,sans-serif;z-index:99999;border-bottom:1px solid #1F2630;white-space:pre-wrap;word-break:break-all">
+            Starting diagnostic...
           </div>
           <script>
             (function(){
               var d = document.getElementById('ss-diag');
+              var log = [];
+              function show(){ if (d) d.textContent = log.join('\\n'); }
+              function add(s){ log.push(s); show(); }
+              add('HTML loaded at ' + new Date().toISOString());
+              add('Location: ' + location.href);
               window.addEventListener('error', function(e){
-                if (d) { d.style.color='#FF8A8A'; d.textContent = 'JS error: ' + (e.message||'unknown') + ' @ ' + (e.filename||'?') + ':' + (e.lineno||'?'); }
-              });
+                add('window error: ' + (e.message||'?') + ' @ ' + (e.filename||'?') + ':' + (e.lineno||'?'));
+              }, true);
               window.addEventListener('unhandledrejection', function(e){
-                if (d) { d.style.color='#FF8A8A'; d.textContent = 'Unhandled promise: ' + (e.reason && (e.reason.message||e.reason)); }
+                add('unhandledrejection: ' + (e.reason && (e.reason.message||e.reason)));
               });
-              // After 5s, if root is still empty, show that
+              var bundleScript = Array.from(document.scripts).find(function(s){ return s.src && s.src.indexOf('_expo') !== -1; });
+              if (!bundleScript) {
+                add('NO bundle script tag found');
+              } else {
+                add('Bundle src: ' + bundleScript.src);
+                bundleScript.addEventListener('load', function(){ add('Bundle script LOAD event fired'); });
+                bundleScript.addEventListener('error', function(){ add('Bundle script ERROR event fired'); });
+                fetch(bundleScript.src).then(function(r){
+                  add('Bundle HTTP: ' + r.status + ' ' + r.statusText);
+                  add('Content-Type: ' + r.headers.get('content-type'));
+                  return r.text();
+                }).then(function(t){
+                  add('Bundle bytes: ' + t.length);
+                  add('Bundle first 80 chars: ' + t.slice(0,80));
+                }).catch(function(err){ add('Bundle fetch err: ' + err.message); });
+              }
               setTimeout(function(){
                 var root = document.getElementById('root');
-                if (d && root && root.children.length === 0) {
-                  d.style.color='#FFB347';
-                  d.textContent = 'JS loaded? Bundle src tag count: ' + document.scripts.length + '. Root div is empty.';
-                } else if (d && root && root.children.length > 0) {
-                  d.style.color='#7CF5C5';
-                  d.textContent = 'App mounted OK';
-                  setTimeout(function(){ d.remove(); }, 2000);
-                }
+                add('After 5s — root children: ' + (root ? root.children.length : 'NO root'));
+                add('Script tag count: ' + document.scripts.length);
               }, 5000);
+              setTimeout(function(){
+                var root = document.getElementById('root');
+                if (root && root.children.length > 0 && d) {
+                  d.style.color = '#7CF5C5';
+                  add('APP MOUNTED. Hiding banner in 3s.');
+                  setTimeout(function(){ d.remove(); }, 3000);
+                }
+              }, 8000);
             })();
           </script>
           '''
-          html = html.replace('<div id="root"></div>', inject_body + '<div id="root"></div>')
+          html = html.replace('<div id="root"></div>', inject + '<div id="root"></div>')
           p.write_text(html)
-          print("Patched index.html — first 1500 chars:")
-          print(html[:1500])
           PYEOF
           cp dist/index.html dist/404.html
-          echo "---"
-          echo "dist/ tree:"
+          echo "Tree:"
           find dist -type f | head -40
 
       - name: Configure Pages
