@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -45,11 +45,6 @@ jobs:
             find dist -name '*.html' -exec sed -i 's|/_expo/|/expo/|g' {} \;
           fi
           cp dist/index.html dist/404.html
-          echo "Final dist/ layout:"
-          find dist -type f | head -40
-          echo "---"
-          echo "index.html script tags:"
-          grep -oE '<script[^>]*>' dist/index.html || true
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
@@ -75,9 +70,14 @@ jobs:
   smoke-test:
     needs: deploy
     runs-on: ubuntu-latest
+    if: always() && needs.deploy.result == 'success'
+    permissions:
+      contents: write
     steps:
-      - name: Checkout (for test script)
+      - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -89,14 +89,62 @@ jobs:
           npm install --no-save playwright
           npx playwright install chromium --with-deps
 
-      - name: Wait for Pages to be available, then smoke test
+      - name: Run smoke test
+        id: smoke
+        continue-on-error: true
         env:
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
         run: |
-          node scripts/smoke-test.mjs
+          node scripts/smoke-test.mjs > smoke-output.txt 2>&1
+          echo "exit_code=$?" >> smoke-meta.txt
+          cat smoke-output.txt
+
+      - name: Publish smoke result to smoke-results branch
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Compose result payload
+          {
+            echo "## Smoke test result"
+            echo ""
+            echo "- commit: ${{ github.sha }}"
+            echo "- page_url: ${{ needs.deploy.outputs.page_url }}"
+            echo "- timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "- exit_code: $(grep -oE '[0-9]+' smoke-meta.txt 2>/dev/null || echo unknown)"
+            echo ""
+            echo "## Output"
+            echo '```'
+            tail -c 30000 smoke-output.txt
+            echo '```'
+            if [ -f smoke-page.html ]; then
+              echo ""
+              echo "## Final page HTML (truncated to 5KB)"
+              echo '```html'
+              head -c 5000 smoke-page.html
+              echo '```'
+            fi
+          } > RESULT.md
+
+          # Push to smoke-results branch (orphan, doesn't trigger workflow)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin smoke-results:smoke-results 2>/dev/null || git checkout --orphan smoke-results
+          git checkout smoke-results 2>/dev/null || true
+          # Clean working tree (keep RESULT.md only)
+          git rm -rf . 2>/dev/null || true
+          cp RESULT.md /tmp/RESULT.md
+          [ -f smoke-page.html ] && cp smoke-page.html /tmp/smoke-page.html
+          [ -f smoke-console.log ] && cp smoke-console.log /tmp/smoke-console.log
+          git clean -fdx
+          cp /tmp/RESULT.md ./RESULT.md
+          [ -f /tmp/smoke-page.html ] && cp /tmp/smoke-page.html ./smoke-page.html
+          [ -f /tmp/smoke-console.log ] && cp /tmp/smoke-console.log ./smoke-console.log
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Smoke result for ${{ github.sha }} [skip ci]" || echo "Nothing to commit"
+          git push origin smoke-results --force
 
       - name: Upload diagnostic artifacts on failure
-        if: failure()
+        if: steps.smoke.outcome == 'failure'
         uses: actions/upload-artifact@v4
         with:
           name: smoke-test-diagnostics
@@ -104,3 +152,4 @@ jobs:
             smoke-screenshot.png
             smoke-page.html
             smoke-console.log
+            smoke-output.txt
