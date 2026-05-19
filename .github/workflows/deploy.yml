@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths-ignore:
       - 'DEPLOY_STATUS.md'
+      - 'SMOKE_STATUS.md'
   workflow_dispatch:
 
 permissions:
@@ -22,6 +23,8 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -61,12 +64,9 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-      - name: Write status to main
+      - name: Write deploy status
         if: always()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set +e
           {
             echo "# Deploy status"
             echo ""
@@ -76,23 +76,71 @@ jobs:
             echo "- timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             echo "- page_url: ${{ steps.deployment.outputs.page_url }}"
             echo "- job_status: ${{ job.status }}"
-            echo ""
-            echo "## dist tree"
-            echo '```'
-            find dist -type f 2>/dev/null | head -30 || echo "no dist"
-            echo '```'
-            echo ""
-            echo "## index.html"
-            echo '```html'
-            cat dist/index.html 2>/dev/null || echo "missing"
-            echo '```'
           } > DEPLOY_STATUS.md
-
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git pull --rebase origin main || true
-          git add DEPLOY_STATUS.md
-          git diff --cached --quiet || git commit -m "Deploy status for run ${{ github.run_number }} [skip ci]"
           for i in 1 2 3; do
-            git pull --rebase origin main && git push origin main && break || sleep 5
+            git pull --rebase origin main 2>/dev/null || true
+            git add DEPLOY_STATUS.md
+            git diff --cached --quiet && break
+            git commit -m "Deploy status run ${{ github.run_number }} [skip ci]"
+            git push origin main && break || sleep 5
+          done
+
+  smoke-test:
+    needs: build-and-deploy
+    runs-on: ubuntu-latest
+    if: always() && needs.build-and-deploy.outputs.page_url != ''
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Playwright + Chromium
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium
+
+      - name: Run smoke test
+        id: smoke
+        continue-on-error: true
+        env:
+          PAGE_URL: ${{ needs.build-and-deploy.outputs.page_url }}
+        run: |
+          node scripts/smoke-test.mjs 2>&1 | tee smoke-output.txt
+          echo "exitcode=${PIPESTATUS[0]}" > smoke-meta.txt
+
+      - name: Write smoke status to main
+        if: always()
+        run: |
+          EXITCODE=$(grep -oE '[0-9]+' smoke-meta.txt 2>/dev/null | head -1 || echo unknown)
+          PASS_OR_FAIL=$([ "$EXITCODE" = "0" ] && echo "PASS" || echo "FAIL")
+          {
+            echo "# Smoke test status: $PASS_OR_FAIL"
+            echo ""
+            echo "- run_id: ${{ github.run_id }}"
+            echo "- triggered_by_sha: ${{ github.sha }}"
+            echo "- timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "- page_url: ${{ needs.build-and-deploy.outputs.page_url }}"
+            echo "- exit_code: $EXITCODE"
+            echo ""
+            echo "## Smoke output (last 25KB)"
+            echo '```'
+            tail -c 25000 smoke-output.txt 2>/dev/null || echo "no output"
+            echo '```'
+          } > SMOKE_STATUS.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3; do
+            git pull --rebase origin main 2>/dev/null || true
+            git add SMOKE_STATUS.md
+            git diff --cached --quiet && break
+            git commit -m "Smoke status run ${{ github.run_number }} [skip ci]"
+            git push origin main && break || sleep 5
           done
