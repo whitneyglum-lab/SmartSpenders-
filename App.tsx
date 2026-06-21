@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { StatusBar } from "expo-status-bar";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 
 import { ThemeProvider, useTheme } from "./src/theme/ThemeContext";
@@ -9,8 +9,9 @@ import { TabBar, TabId } from "./src/components/TabBar";
 import { HomeScreen } from "./src/screens/HomeScreen";
 import { GoalsScreen } from "./src/screens/GoalsScreen";
 import { EarnScreen } from "./src/screens/EarnScreen";
-import { ReflectScreen } from "./src/screens/ReflectScreen";
+import { VaultScreen } from "./src/screens/VaultScreen";
 import { ParentScreen } from "./src/screens/ParentScreen";
+import { OnboardingScreen } from "./src/screens/OnboardingScreen";
 
 export default function App() {
   return (
@@ -25,6 +26,7 @@ export default function App() {
 function Shell() {
   const { theme } = useTheme();
   const [tab, setTab] = useState<TabId>("home");
+  const [onboarded, setOnboarded] = useState(false);
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
@@ -42,24 +44,42 @@ function Shell() {
               SmartSpenders
             </Text>
           </View>
-          <Text style={{ color: theme.textMuted, fontSize: 12 }}>
-            {theme.ageRange}
-          </Text>
+          {onboarded ? (
+            <Pressable onPress={() => setOnboarded(false)}>
+              <Text style={{ color: theme.textMuted, fontSize: 12 }}>
+                {theme.ageRange} · Replay intro
+              </Text>
+            </Pressable>
+          ) : (
+            <Text style={{ color: theme.textMuted, fontSize: 12 }}>
+              {theme.ageRange}
+            </Text>
+          )}
         </View>
 
         <View style={{ paddingHorizontal: 20, paddingBottom: 8 }}>
           <TierSwitcher />
         </View>
 
-        <View style={{ flex: 1 }}>
-          {tab === "home" && <HomeScreen />}
-          {tab === "goals" && <GoalsScreen />}
-          {tab === "earn" && <EarnScreen />}
-          {tab === "reflect" && <ReflectScreen />}
-          {tab === "parent" && <ParentScreen />}
-        </View>
+        {!onboarded ? (
+          <View style={{ flex: 1 }}>
+            <OnboardingScreen onDone={() => setOnboarded(true)} />
+          </View>
+        ) : (
+          <>
+            <View style={{ flex: 1 }}>
+              {tab === "home" && (
+                <HomeScreen onOpenVault={() => setTab("vault")} />
+              )}
+              {tab === "goals" && <GoalsScreen />}
+              {tab === "earn" && <EarnScreen />}
+              {tab === "vault" && <VaultScreen />}
+              {tab === "parent" && <ParentScreen />}
+            </View>
 
-        <TabBar current={tab} onChange={setTab} />
+            <TabBar current={tab} onChange={setTab} />
+          </>
+        )}
       </SafeAreaView>
     </View>
   );

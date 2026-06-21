@@ -29,11 +29,27 @@ export type Reflection = {
   daysGoalDelayed: number;
 };
 
+export type Allocation = {
+  spend: number;
+  give: number;
+  growth: number;
+};
+
+export type Cause = { name: string; emoji: string };
+export type GrowthDream = { name: string; emoji: string; targetAge: number };
+
 export type ProfileData = {
   name: string;
-  balance: number;
+  age: number;
+  spendBalance: number;
+  giveBalance: number;
+  growthBalance: number;
+  giveCause: Cause;
+  growthDream: GrowthDream;
   weeklyEarning: number;
   parentMatchRate: number;
+  allocation: Allocation;
+  growthApy: number;
   goals: Goal[];
   opportunities: Opportunity[];
   reflections: Reflection[];
@@ -42,9 +58,16 @@ export type ProfileData = {
 
 const LITTLES: ProfileData = {
   name: "Ada",
-  balance: 18.5,
+  age: 7,
+  spendBalance: 18.5,
+  giveBalance: 4,
+  growthBalance: 32,
+  giveCause: { name: "Puppy rescue", emoji: "🐶" },
+  growthDream: { name: "First real bike", emoji: "🚲", targetAge: 10 },
   weeklyEarning: 6,
   parentMatchRate: 0.5,
+  allocation: { spend: 0.5, give: 0.1, growth: 0.4 },
+  growthApy: 0.05,
   streakDays: 4,
   goals: [
     {
@@ -86,9 +109,16 @@ const LITTLES: ProfileData = {
 
 const TWEENS: ProfileData = {
   name: "Jules",
-  balance: 84,
+  age: 11,
+  spendBalance: 84,
+  giveBalance: 12,
+  growthBalance: 215,
+  giveCause: { name: "Animal shelter", emoji: "🐾" },
+  growthDream: { name: "College ramen fund", emoji: "🎓", targetAge: 18 },
   weeklyEarning: 18,
   parentMatchRate: 0.25,
+  allocation: { spend: 0.6, give: 0.1, growth: 0.3 },
+  growthApy: 0.07,
   streakDays: 12,
   goals: [
     {
@@ -96,8 +126,8 @@ const TWEENS: ProfileData = {
       title: "Nintendo Switch 2",
       emoji: "🎮",
       target: 449,
-      saved: 212,
-      weeklyContribution: 22,
+      saved: 64,
+      weeklyContribution: 12,
       category: "thing",
     },
     {
@@ -105,18 +135,9 @@ const TWEENS: ProfileData = {
       title: "Summer skate camp",
       emoji: "🛹",
       target: 280,
-      saved: 95,
-      weeklyContribution: 10,
+      saved: 20,
+      weeklyContribution: 6,
       category: "experience",
-    },
-    {
-      id: "g3",
-      title: "Give: animal shelter",
-      emoji: "🐾",
-      target: 50,
-      saved: 22,
-      weeklyContribution: 2,
-      category: "give",
     },
   ],
   opportunities: [
@@ -149,37 +170,35 @@ const TWEENS: ProfileData = {
 
 const TEENS: ProfileData = {
   name: "Rio",
-  balance: 612,
+  age: 16,
+  spendBalance: 612,
+  giveBalance: 48,
+  growthBalance: 1840,
+  giveCause: { name: "Climate fund", emoji: "🌍" },
+  growthDream: { name: "First apartment", emoji: "🏠", targetAge: 22 },
   weeklyEarning: 95,
   parentMatchRate: 0.15,
+  allocation: { spend: 0.5, give: 0.05, growth: 0.45 },
+  growthApy: 0.07,
   streakDays: 38,
   goals: [
     {
       id: "g1",
-      title: "First car (down payment)",
-      emoji: "🚗",
-      target: 3500,
-      saved: 1240,
-      weeklyContribution: 80,
-      category: "freedom",
+      title: "Concert tickets w/ friends",
+      emoji: "🎟️",
+      target: 180,
+      saved: 95,
+      weeklyContribution: 25,
+      category: "experience",
     },
     {
       id: "g2",
-      title: "Photography side hustle kit",
+      title: "Photography starter lens",
       emoji: "📷",
-      target: 900,
-      saved: 410,
+      target: 320,
+      saved: 110,
       weeklyContribution: 30,
       category: "thing",
-    },
-    {
-      id: "g3",
-      title: "Index fund starter",
-      emoji: "📈",
-      target: 1000,
-      saved: 320,
-      weeklyContribution: 25,
-      category: "freedom",
     },
   ],
   opportunities: [
@@ -207,15 +226,6 @@ const TEENS: ProfileData = {
       wouldBuyAgain: true,
       daysGoalDelayed: 7,
     },
-    {
-      id: "r3",
-      itemTitle: "Impulse Amazon order",
-      price: 42,
-      daysSince: 18,
-      stillHappy: 2,
-      wouldBuyAgain: false,
-      daysGoalDelayed: 3,
-    },
   ],
 };
 
@@ -224,3 +234,28 @@ export const PROFILES: Record<AgeTierId, ProfileData> = {
   tweens: TWEENS,
   teens: TEENS,
 };
+
+export function projectGrowth({
+  startingBalance,
+  weeklyDeposit,
+  years,
+  apy,
+}: {
+  startingBalance: number;
+  weeklyDeposit: number;
+  years: number;
+  apy: number;
+}): number {
+  const periods = years * 52;
+  const r = apy / 52;
+  const fvLump = startingBalance * Math.pow(1 + r, periods);
+  const fvStream =
+    r === 0
+      ? weeklyDeposit * periods
+      : weeklyDeposit * ((Math.pow(1 + r, periods) - 1) / r);
+  return fvLump + fvStream;
+}
+
+export function opportunityCostAt(amount: number, years: number, apy: number) {
+  return amount * Math.pow(1 + apy, years);
+}

@@ -116,6 +116,87 @@ export function ParentScreen() {
 
       <Card>
         <Text style={[styles.sectionTitle, { color: theme.text }]}>
+          Money split
+        </Text>
+        <Text style={{ color: theme.textMuted, fontSize: 13, marginTop: 4 }}>
+          How every dollar {profile.name} earns gets divided automatically.
+        </Text>
+        <View style={{ flexDirection: "row", marginTop: 12, gap: 6 }}>
+          <View
+            style={{
+              flex: profile.allocation.spend,
+              height: 14,
+              backgroundColor: theme.accent,
+              borderRadius: 999,
+            }}
+          />
+          <View
+            style={{
+              flex: profile.allocation.give,
+              height: 14,
+              backgroundColor: theme.positive,
+              borderRadius: 999,
+            }}
+          />
+          <View
+            style={{
+              flex: profile.allocation.growth,
+              height: 14,
+              backgroundColor: "#7C5CFF",
+              borderRadius: 999,
+            }}
+          />
+        </View>
+        <View style={{ flexDirection: "row", marginTop: 10, gap: 12 }}>
+          <SplitLegend dotColor={theme.accent} label="Spend" pct={profile.allocation.spend} />
+          <SplitLegend dotColor={theme.positive} label="Give" pct={profile.allocation.give} />
+          <SplitLegend dotColor="#7C5CFF" label="Vault" pct={profile.allocation.growth} />
+        </View>
+      </Card>
+
+      <Card>
+        <Text style={[styles.sectionTitle, { color: theme.text }]}>
+          Vault interest rate
+        </Text>
+        <Text style={{ color: theme.textMuted, fontSize: 13, marginTop: 4 }}>
+          You're paying {profile.name} {Math.round(profile.growthApy * 100)}% per year on the Vault.
+          {tier === "teens"
+            ? " Roughly matches S&P 500 historical returns — the concept they'd see in a real index fund."
+            : tier === "tweens"
+            ? " Enough to feel real, low enough to stay sustainable."
+            : " Sweet enough to feel magical when the tree grows."}
+        </Text>
+        <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
+          {[0.03, 0.05, 0.07, 0.1].map((r) => (
+            <View
+              key={r}
+              style={[
+                styles.apyTick,
+                {
+                  backgroundColor:
+                    Math.abs(r - profile.growthApy) < 0.005
+                      ? theme.accent
+                      : theme.surfaceAlt,
+                  borderRadius: theme.buttonRadius,
+                },
+              ]}
+            >
+              <Text
+                style={{
+                  color: Math.abs(r - profile.growthApy) < 0.005 ? "white" : theme.textMuted,
+                  fontWeight: "700",
+                  fontSize: 13,
+                }}
+              >
+                {Math.round(r * 100)}%
+              </Text>
+            </View>
+          ))}
+        </View>
+      </Card>
+
+      <Card>
+        <Text style={[styles.sectionTitle, { color: theme.text }]}>
           Conversation starters
         </Text>
         <View style={{ gap: 10, marginTop: 10 }}>
@@ -143,6 +224,29 @@ export function ParentScreen() {
         </View>
       </Card>
     </ScrollView>
+  );
+}
+
+function SplitLegend({
+  dotColor,
+  label,
+  pct,
+}: {
+  dotColor: string;
+  label: string;
+  pct: number;
+}) {
+  const { theme } = useTheme();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flex: 1 }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: dotColor }} />
+      <Text style={{ color: theme.text, fontSize: 12, fontWeight: "600" }}>
+        {label}
+      </Text>
+      <Text style={{ color: theme.textMuted, fontSize: 12 }}>
+        {Math.round(pct * 100)}%
+      </Text>
+    </View>
   );
 }
 
@@ -219,4 +323,8 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   pendingBtn: { paddingHorizontal: 14, paddingVertical: 8 },
+  apyTick: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
 });

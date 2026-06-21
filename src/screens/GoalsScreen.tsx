@@ -26,8 +26,8 @@ export function GoalsScreen() {
             Your dreams
           </Text>
           <Text style={{ color: theme.textMuted, marginTop: 4 }}>
-            {profile.goals.length} active · ${profile.balance.toFixed(0)} ready
-            to assign
+            {profile.goals.length} active · ${profile.spendBalance.toFixed(0)} in
+            Spend ready to assign
           </Text>
         </View>
         <Pressable

@@ -2,13 +2,13 @@ import React from "react";
 import { Pressable, Text, View, StyleSheet } from "react-native";
 import { useTheme } from "../theme/ThemeContext";
 
-export type TabId = "home" | "goals" | "earn" | "reflect" | "parent";
+export type TabId = "home" | "goals" | "earn" | "vault" | "parent";
 
 const TABS: { id: TabId; label: string; icon: string }[] = [
   { id: "home", label: "Home", icon: "🏠" },
   { id: "goals", label: "Goals", icon: "🎯" },
   { id: "earn", label: "Earn", icon: "💼" },
-  { id: "reflect", label: "Reflect", icon: "💭" },
+  { id: "vault", label: "Vault", icon: "🔒" },
   { id: "parent", label: "Parent", icon: "👪" },
 ];
 
