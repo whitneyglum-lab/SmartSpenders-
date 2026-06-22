@@ -6,6 +6,7 @@ import { PROFILES, projectGrowth } from "../data/mockData";
 import { Card } from "../components/Card";
 import { Pill } from "../components/Pill";
 import { ProgressBar } from "../components/ProgressBar";
+import { SpendCheckCard } from "../components/SpendCheckCard";
 
 export function HomeScreen({
   onOpenVault,
@@ -119,6 +120,8 @@ export function HomeScreen({
           Saving ${topGoal.weeklyContribution}/wk keeps you on track.
         </Text>
       </Card>
+
+      <SpendCheckCard />
 
       <Card>
         <Text style={[styles.cardTitle, { color: theme.text, marginBottom: 8 }]}>
