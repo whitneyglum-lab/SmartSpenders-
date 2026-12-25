@@ -1,4 +1,3 @@
-import { StatusBar } from "expo-status-bar";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -9,6 +8,7 @@ import { PinPad } from "../parent/PinPad";
 import { useFamily, useStore } from "../state/AppState";
 import { useTheme } from "../theme/ThemeContext";
 import { buildTheme } from "../theme/tiers";
+import { Bars } from "../ui/Bars";
 import { Button } from "../ui/Button";
 import { Card, Pill, Row } from "../ui/Card";
 import { Page } from "../ui/Page";
@@ -33,7 +33,7 @@ export function People({ onKid, onParent }: { onKid: (id: string) => void; onPar
 
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>
-      <StatusBar style="dark" />
+      <Bars />
       <SafeAreaView style={{ flex: 1 }}>
         <Page title="Who's here?">
           {cannotSave && <SaveWarning />}

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#23705D"/>
+      <stop offset="1" stop-color="#123C46"/>
+    </linearGradient>
+    <clipPath id="glass"><path d="M330 472H694Q770 500 770 580V744Q770 832 682 832H342Q254 832 254 744V580Q254 500 330 472Z"/></clipPath>
+  </defs>
+  <rect id="ground" width="1024" height="1024" fill="url(#sky)"/>
+  <g id="art">
+    <g clip-path="url(#glass)">
+      <rect x="254" y="472" width="516" height="360" fill="#E4F4EC"/>
+      <g fill="#F2B632" stroke="#C98A14" stroke-width="16">
+        <ellipse cx="330" cy="796" rx="92" ry="44"/><ellipse cx="512" cy="796" rx="92" ry="44"/><ellipse cx="694" cy="796" rx="92" ry="44"/>
+        <ellipse cx="420" cy="722" rx="92" ry="44"/><ellipse cx="604" cy="722" rx="92" ry="44"/>
+        <ellipse cx="512" cy="650" rx="92" ry="44"/>
+      </g>
+    </g>
+    <path d="M330 472H694Q770 500 770 580V744Q770 832 682 832H342Q254 832 254 744V580Q254 500 330 472Z" fill="none" stroke="#FFFFFF" stroke-width="28"/>
+    <path d="M512 640V340" stroke="#7CF5C5" stroke-width="36" stroke-linecap="round"/>
+    <path d="M512 420C380 420 322 340 322 236C444 236 512 306 512 420Z" fill="#7CF5C5"/>
+    <path d="M512 360C512 242 588 168 716 168C716 290 640 360 512 360Z" fill="#4FD9A2"/>
+    <rect x="306" y="436" width="412" height="64" rx="32" fill="#FFFFFF"/>
+  </g>
+</svg>

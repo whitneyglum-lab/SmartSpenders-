@@ -182,9 +182,10 @@ function MoneyHero({ nav, onStory }: { nav: KidNav; onStory: () => void }) {
   const { kid, now } = useKid();
   const b = balances(kid);
   const outlook = vaultOutlook(kid, now);
+  const streak = weekStreak(kid, now);
   const stats = [
     { value: fmt(Math.round((weeklyIncome(kid, now) * kid.split.spend) / 10000) * 100), label: "a week lately" },
-    { value: `${weekStreak(kid, now)} 🔥`, label: "weeks in a row" },
+    streak > 0 ? { value: `${streak} 🔥`, label: streak === 1 ? "week in a row" : "weeks in a row" } : { value: "🌱", label: "a fresh start" },
     { value: kid.match.percent > 0 ? `${kid.match.percent}%` : fmt(b.goals), label: kid.match.percent > 0 ? (kid.match.scope === "all" ? "match on goals" : "match on experiences") : "in goals" },
   ];
   return (

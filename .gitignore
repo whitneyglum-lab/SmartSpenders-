@@ -40,3 +40,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# end-to-end test leftovers
+e2e-failed-*.png

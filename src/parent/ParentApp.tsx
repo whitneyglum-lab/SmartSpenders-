@@ -1,4 +1,3 @@
-import { StatusBar } from "expo-status-bar";
 import React, { useState } from "react";
 import { Platform, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -12,6 +11,7 @@ import { ageNow } from "../domain/time";
 import type { Kid } from "../domain/types";
 import { KidProvider, useFamily, useStore } from "../state/AppState";
 import { useTheme } from "../theme/ThemeContext";
+import { Bars } from "../ui/Bars";
 import { Button } from "../ui/Button";
 import { Card, Divider, Line, Pill, Row } from "../ui/Card";
 import { Field } from "../ui/Field";
@@ -33,7 +33,7 @@ export function ParentApp({ onLeave }: { onLeave: () => void }) {
   const kid = family.kids.find((k) => k.id === kidId);
   return (
     <View style={{ flex: 1, backgroundColor: t.background }}>
-      <StatusBar style="dark" />
+      <Bars />
       <SafeAreaView style={{ flex: 1 }}>
         {kid ? (
           <KidProvider kid={kid}>

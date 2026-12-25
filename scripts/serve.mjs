@@ -19,5 +19,5 @@ export function serve(dir, port = 0) {
       res.writeHead(404).end();
     }
   });
-  return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve({ url: `http://127.0.0.1:${server.address().port}${BASE}/`, close: () => server.close() })));
+  return new Promise((resolve) => server.listen(port, "127.0.0.1", () => resolve({ url: `http://127.0.0.1:${server.address().port}${BASE}/`, close: () => (server.close(), server.closeAllConnections()) })));
 }

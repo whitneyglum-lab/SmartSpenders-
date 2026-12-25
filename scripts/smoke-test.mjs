@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import fs from 'fs';
 
-const pageUrl = process.env.PAGE_URL || 'https://whitney-fd.github.io/SmartSpenders-/';
+const pageUrl = process.env.PAGE_URL || 'https://whitneyglum-lab.github.io/SmartSpenders-/';
 console.log('Smoke-testing:', pageUrl);
 
 const browser = await chromium.launch();

@@ -102,9 +102,14 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (Platform.OS !== "web") return;
     const onStorage = (e: StorageEvent) => e.key === FAMILY_KEY && load();
     window.addEventListener("storage", onStorage);
-    navigator.storage?.persist?.().catch(() => {});
     return () => window.removeEventListener("storage", onStorage);
   }, [load]);
+
+  // Asks the browser not to clear a real family's data when it runs low on space.
+  const worthKeeping = !!family && !family.sample;
+  useEffect(() => {
+    if (Platform.OS === "web" && worthKeeping) navigator.storage?.persist?.().catch(() => {});
+  }, [worthKeeping]);
 
   useEffect(() => {
     if (!toast) return;

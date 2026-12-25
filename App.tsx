@@ -10,6 +10,7 @@ import { useFonts } from "expo-font";
 import React, { useEffect, useState } from "react";
 import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { keepForOffline } from "./src/entry/offline";
 import { People } from "./src/entry/People";
 import { Welcome } from "./src/entry/Welcome";
 import { KidApp } from "./src/kid/KidApp";
@@ -29,6 +30,9 @@ export default function App() {
     Lexend_700Bold,
     Sora_600SemiBold,
   });
+  useEffect(() => {
+    if (fontsReady) keepForOffline();
+  }, [fontsReady]);
   return (
     <SafeAreaProvider>
       <StoreProvider>

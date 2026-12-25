@@ -32,10 +32,13 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Install
-        run: npm install --no-audit --no-fund --legacy-peer-deps
+        run: npm ci --no-audit --no-fund
+
+      - name: Check before shipping
+        run: npm run typecheck && npm test
 
       - name: Build
         env:
@@ -102,15 +105,15 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
-      - name: Install (with legacy-peer-deps) + Playwright
+      - name: Install + Playwright
         id: install
         continue-on-error: true
         run: |
           set -x
-          npm install --no-audit --no-fund --legacy-peer-deps 2>&1 | tee install.log
-          npm install --no-save --legacy-peer-deps playwright 2>&1 | tee -a install.log
+          npm ci --no-audit --no-fund 2>&1 | tee install.log
+          npm install --no-save playwright 2>&1 | tee -a install.log
           npx playwright install chromium 2>&1 | tee -a install.log
           echo "INSTALL_EXIT=$?" >> install.log
 

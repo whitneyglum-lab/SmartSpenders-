@@ -4,11 +4,13 @@
     "slug": "smartspenders",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "splash": {
+      "image": "./assets/adaptive-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#0E1116"
+      "backgroundColor": "#1D5C4D"
     },
     "ios": {
       "supportsTablet": true,
@@ -17,7 +19,11 @@
     "android": {
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.smartspenders.app"
+      "package": "com.smartspenders.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1D5C4D"
+      }
     },
     "web": {
       "bundler": "metro"

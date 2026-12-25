@@ -26,7 +26,8 @@ export function LookBack({ nav }: { nav: KidNav }) {
   const seen = kid.purchases.filter((p) => p.reflection);
   const resting = kid.purchases.filter((p) => !p.reflection && p.reflectAt > now);
   const kept = skippedTotal(kid);
-  const again = seen.length ? Math.round((seen.filter((p) => p.reflection!.again).length / seen.length) * 100) : null;
+  // Under three, a percentage says nothing (and "0%" from one bad buy just stings).
+  const again = seen.length >= 3 ? Math.round((seen.filter((p) => p.reflection!.again).length / seen.length) * 100) : null;
 
   return (
     <Page title="Look back" intro="A little while after you buy something, see how it really felt.">

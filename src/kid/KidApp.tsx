@@ -1,4 +1,3 @@
-import { StatusBar } from "expo-status-bar";
 import React, { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,6 +10,7 @@ import { useKid } from "../state/AppState";
 import type { SkinId } from "../theme/skins";
 import { ThemeProvider, useTheme } from "../theme/ThemeContext";
 import { buildTheme } from "../theme/tiers";
+import { Bars } from "../ui/Bars";
 import { Button } from "../ui/Button";
 import { EmojiPicker } from "../ui/Field";
 import { Icon, type IconName } from "../ui/Icon";
@@ -51,7 +51,7 @@ export function KidApp({ onSwitch }: { onSwitch: () => void }) {
   const theme = useMemo(() => buildTheme(tier, kid.skin), [tier, kid.skin]);
   return (
     <ThemeProvider theme={theme}>
-      <StatusBar style={theme.dark ? "light" : "dark"} />
+      <Bars />
       <View style={{ flex: 1, backgroundColor: theme.background }}>
         <SafeAreaView style={{ flex: 1 }} edges={["top", "left", "right"]}>
           {kid.onboarded ? <Tabs onSwitch={onSwitch} /> : <Setup />}

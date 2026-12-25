@@ -1,6 +1,6 @@
 import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Platform, Pressable, View } from "react-native";
 import { BUY_EMOJI, TEMPTATIONS } from "../content/kid";
 import { feedVault } from "../domain/bank";
 import { boostGoal, type GoalInput } from "../domain/goals";
@@ -103,7 +103,9 @@ function Flow({ start, onClose, onMakeGoal }: { start: SpendCheckStart; onClose:
         onBuy={() => go(buy, "bought")}
         onMakeGoal={() => {
           onClose();
-          onMakeGoal({ title: item.title, emoji: item.emoji, target: item.price, category: item.kind === "experience" ? "experience" : "thing" });
+          const draft: Partial<GoalInput> = { title: item.title, emoji: item.emoji, target: item.price, category: item.kind === "experience" ? "experience" : "thing" };
+          // iOS won't show a sheet while another is still sliding away.
+          setTimeout(() => onMakeGoal(draft), Platform.OS === "ios" ? 500 : 0);
         }}
       />
     );

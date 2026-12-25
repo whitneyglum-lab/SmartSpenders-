@@ -1,81 +1,91 @@
 # SmartSpenders
 
-A family-centered financial literacy and money mindset platform for kids ages 5–18.
+A family money app for ages 5 to 18. Kids save for real dreams, earn by being useful, and look back at what was worth it. Grown-ups hold the real money and cheer from the side.
 
 > "Money is not just for buying things. Money is a tool to create freedom, experiences, opportunities, security, and joy."
 
-See [PRODUCT_VISION.md](./PRODUCT_VISION.md) for the full vision.
+The full vision is in [PRODUCT_VISION.md](./PRODUCT_VISION.md).
 
-## What's in this prototype
+## What it does
 
-An Expo (React Native) app that demonstrates the vision across all three age tiers. State is held in-memory with mock data — no backend yet.
+One app, one shared device, everyone in the family. Kids tap their name; grown-ups use a PIN.
 
-Three tiers, switchable live at the top of the app:
+**For kids**
 
-- **Littles (5–8)** — warm/playful palette, big emoji, simple language
-- **Tweens (9–12)** — bright/empowering, comparison and decision-making
-- **Teens (13–18)** — sleek dark UI, finance-app feel, freedom-oriented goals
+- **Setup:** pick a look, a first goal, someone to help, and a big dream.
+- **Home:** Spend, Give and Vault, plus the dream that's closest.
+- **Spend check:** type in something tempting and see how many days it pushes a goal back. Then skip it, sleep on it, or buy it on purpose.
+- **Goals:** a tree, rocket or coin jar that grows. Move money in, take it back, celebrate at the end.
+- **Earn:** opportunities from home, ideas for the wider world, and "pitch your own".
+- **Look back:** a few days after buying something, how does it feel now? Patterns show up over time.
+- **Vault:** the future number, not today's, with a chart to travel through the years.
 
-Five tabs:
+**For grown-ups**
 
-- **Home** — balance, weekly earning, streak, parent match, closest dream, "what money is for"
-- **Goals** — dream board with progress bars, category pills, weeks-to-go estimates
-- **Earn** — opportunities (not chores) split into "from home" and "from the world"
-- **Reflect** — purchase reflections (still-happy score, would-buy-again, goal-delay callout)
-- **Parent** — match approval, conversation starters, pending approvals
+- One list of everything waiting: finished work, pitches, matches, bonuses, gifts to send.
+- Post opportunities, add money, send a cheer, fix a balance.
+- Per kid: weekly money, how it splits, your match, halfway bonus, Vault growth.
+- Things to talk about, drawn from what each kid actually did.
+- Backup and restore.
+
+It looks and talks differently at 5–8, 9–12 and 13–18, and moves up on its own as they grow.
 
 ## Running it
 
 ```bash
 npm install
-npm run web      # opens in browser, fastest to demo
-npm run ios      # requires iOS simulator on macOS
-npm run android  # requires Android emulator / device
+npm run web        # in a browser
+npm run ios        # iPhone simulator, on a Mac
+npm run android    # Android emulator or phone
 ```
 
-Type-check:
+To try it on your own phone, install Expo Go, run `npm start`, and scan the code.
+
+## Checking it
 
 ```bash
 npm run typecheck
+npm test                              # the money rules
+npm run build:web && npm run e2e      # two weeks in the life of a family, in a real browser
 ```
 
-## Project layout
+The last one needs [Playwright](https://playwright.dev): `npm install --no-save playwright && npx playwright install chromium`. All of it runs on every push (`.github/workflows/check.yml`).
+
+## Putting it online
+
+`.github/workflows/deploy.yml` publishes `main` to GitHub Pages. Turn that on once, under **Settings → Pages → Source → GitHub Actions**. From there it can be added to a phone's home screen, where it opens full screen and works without a connection.
+
+## How it's put together
 
 ```
-App.tsx                       # shell: header, tier switcher, tab router
+App.tsx          fonts, then who's using it
 src/
-  theme/
-    tiers.ts                  # color + radius tokens per age tier
-    ThemeContext.tsx          # provider + useTheme hook
-  data/
-    mockData.ts               # three profiles (Ada, Jules, Rio)
-  components/
-    Card.tsx                  # themed surface
-    Pill.tsx                  # status / category chips
-    ProgressBar.tsx           # gradient progress bar
-    TierSwitcher.tsx          # top-of-app age switcher
-    TabBar.tsx                # bottom nav
-  screens/
-    HomeScreen.tsx
-    GoalsScreen.tsx
-    EarnScreen.tsx
-    ReflectScreen.tsx
-    ParentScreen.tsx
+  domain/        every money rule, as plain functions with tests. No screens, no storage.
+  state/         the family in memory, saved to the device after every change
+  theme/         three age groups, seven color sets, contrast checked by tests
+  ui/            buttons, sheets, jars, charts
+  content/       ideas, prices and copy for each age group. Start here to change words.
+  entry/         welcome, family setup, "who's here?"
+  kid/           the kid's side
+  parent/        the grown-up's side
+scripts/         end-to-end test, icon drawing, local server
 ```
 
-## Intentional product choices
+Two things worth knowing before changing money code:
 
-- **"Opportunities," not "chores."** Reframes work as value-creation. Codified in `EarnScreen` and `mockData.ts`.
-- **Reflections are first-class.** A separate tab, not a buried setting. Surfaces goal-delay impact only when the user says the purchase faded — never as punishment.
-- **Parent view is collaborative.** No spend-locking. Approvals, match, conversation starters.
-- **The UI ages with the kid.** Same components, different theme tokens — palette, radius, weight, copy.
+- **Balances are never stored.** Each kid has a list of entries, and a balance is their sum. Nothing can drift out of step.
+- **Rules are functions from a kid to a new kid.** They throw a `RuleError` with a kid-friendly sentence when the answer is no, and the app shows that sentence.
 
-## Not in this prototype
+## Choices made on purpose
 
-- Auth / accounts / multiple kids per family
-- Persistence (refresh resets state)
-- Real money / card / bank integration
-- Animations and haptics (the magical-feel layer)
-- Goal creation flow (button is present, not wired)
+- **"Opportunities," not "chores."**
+- **No shaming.** Nothing scolds a purchase. Goal delays show up before buying, or when a kid says it wasn't worth it.
+- **Streaks count weeks, not days,** and just start fresh when missed.
+- **Grown-ups get visibility, not control.** No spending locks. The app suggests questions to ask, not verdicts to give.
+- **A forgotten PIN takes 24 hours to clear,** with a notice on the family screen, so it can't be done quietly. The PIN keeps curious kids out; it isn't bank security.
 
-These are the obvious next steps if you want to push further.
+## What it doesn't do yet
+
+- **Share between devices.** Everything stays on the one device, so there's no account. A parent's phone and a kid's phone won't see each other. That needs a server.
+- **Move real money.** The app keeps track and a grown-up holds the cash. Cards and bank links are Phase 2 in the vision.
+- **Send notifications.** Paydays, look-backs and approvals appear when the app is opened.
