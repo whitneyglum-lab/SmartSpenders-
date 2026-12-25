@@ -1,31 +1,15 @@
-import React, { createContext, useContext, useMemo, useState } from "react";
-import { AgeTierId, TIERS, Theme } from "./tiers";
+import React, { createContext, useContext } from "react";
+import { grownupTheme, type Theme } from "./tiers";
 
-type ThemeContextValue = {
-  tier: AgeTierId;
-  theme: Theme;
-  setTier: (id: AgeTierId) => void;
-};
+const ThemeContext = createContext<Theme>(grownupTheme);
 
-const ThemeContext = createContext<ThemeContextValue | null>(null);
-
-export function ThemeProvider({
-  initial = "tweens",
-  children,
-}: {
-  initial?: AgeTierId;
-  children: React.ReactNode;
-}) {
-  const [tier, setTier] = useState<AgeTierId>(initial);
-  const value = useMemo(
-    () => ({ tier, theme: TIERS[tier], setTier }),
-    [tier]
-  );
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+export function ThemeProvider({ theme, children }: { theme: Theme; children: React.ReactNode }) {
+  return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }
 
-export function useTheme() {
-  const ctx = useContext(ThemeContext);
-  if (!ctx) throw new Error("useTheme must be used inside ThemeProvider");
-  return ctx;
+export const useTheme = () => useContext(ThemeContext);
+
+/** Picks the wording for a kid's age. */
+export function byTier<T>(theme: Theme, options: { littles: T; tweens: T; teens: T }): T {
+  return options[theme.tier === "grownup" ? "teens" : theme.tier];
 }
