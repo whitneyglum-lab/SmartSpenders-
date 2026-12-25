@@ -4,8 +4,10 @@ import type { SkinId } from "../theme/skins";
 export type Cents = number;
 
 export type Bucket = "spend" | "give" | "vault";
+/** Where earned money can go. The goal's share lands in the goal on the board. */
+export type Share = "goal" | Bucket;
 /** Whole percents that add up to 100. */
-export type Split = Record<Bucket, number>;
+export type Split = Record<Share, number>;
 
 export type GoalCategory = "thing" | "experience" | "freedom" | "give";
 export type GoalVisual = "tree" | "rocket" | "coins";
@@ -14,7 +16,8 @@ export type PurchaseKind = "thing" | "experience" | "treat";
 export type LedgerKind =
   | "payday"
   | "earned"
-  | "gift"
+  | "gift" // added by a grown-up
+  | "opened" // a wrapped gift the kid opened
   | "interest"
   | "purchase"
   | "refund"
@@ -28,6 +31,7 @@ export type LedgerKind =
   | "give"
   | "vault_add"
   | "vault_release"
+  | "vault_match"
   | "correction";
 
 /**
@@ -52,8 +56,6 @@ export type Goal = {
   title: string;
   emoji: string;
   target: Cents;
-  /** Moves from Spend into this goal every payday, if the money is there. */
-  weekly: Cents;
   category: GoalCategory;
   visual: GoalVisual;
   createdAt: number;
@@ -79,6 +81,10 @@ export type Opportunity = {
   effort: "easy" | "medium" | "stretch";
   status: OpportunityStatus;
   repeats: boolean;
+  /** The grown-up wants to see it before saying it's done. */
+  needsPhoto?: boolean;
+  /** The photo itself is kept apart from the family, on this device only. See state/photos.ts. */
+  photoId?: string;
   note?: string;
   updatedAt: number;
 };
@@ -101,8 +107,8 @@ export type Purchase = {
   /** Bought on the spot, after sleeping on it, or by finishing a goal. */
   how: "now" | "waited" | "goal";
   reflectAt: number;
-  delayDays: number;
-  delayedGoal?: string;
+  /** The part Fun couldn't cover, which came out of a goal. */
+  fromGoal?: { goalId: string; title: string; amount: Cents };
   reflection?: Reflection;
 };
 
@@ -126,6 +132,14 @@ export type Handoff = {
   emoji: string;
   settledAt?: number;
 };
+
+/** Money from someone who loves you, waiting to be unwrapped. Not in any balance until then. */
+export type Gift = { id: string; at: number; from: string; note: string; amount: Cents };
+
+export type View = "game" | "regular";
+
+/** Where the board stood when the kid last looked, so the next visit can play what happened since. */
+export type Seen = { goalId: string; done: Cents; end: Cents; /** How long the ledger was. */ entries: number };
 
 export type News = {
   id: string;
@@ -161,6 +175,16 @@ export type Kid = {
   vaultCarry: number;
   match: { percent: number; scope: "all" | "experiences" };
   bonus: Cents;
+  /** A grown-up's match on long-term savings, up to `cap` in total. `upTo` is how much of the kid's own Vault money is already counted. */
+  vaultMatch: { percent: number; cap: Cents; upTo: Cents };
+
+  /** Null follows their age: the board for younger kids, the plain view for teens. */
+  view: View | null;
+  /** Turned the board's sound off. */
+  quiet?: boolean;
+  /** The goal the kid put on the board. Null means the oldest one. */
+  mainGoalId: string | null;
+  seen: Seen | null;
 
   dream: Dream | null;
   cause: Cause | null;
@@ -170,12 +194,13 @@ export type Kid = {
   waits: Wait[];
   skips: Skip[];
   handoffs: Handoff[];
+  gifts: Gift[];
   news: News[];
   ledger: LedgerEntry[];
 };
 
 export type Family = {
-  version: 1;
+  version: 2;
   sample: boolean;
   createdAt: number;
   parentName: string;

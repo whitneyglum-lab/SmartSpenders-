@@ -1,14 +1,14 @@
 import { describe, expect, test } from "vitest";
 import { addMoney } from "../bank";
 import {
-  addGoal, approveBonus, approveMatch, boostGoal, closeGoal, editGoal, reachGoal, takeBack,
+  addGoal, approveBonus, approveMatch, boostGoal, closeGoal, editGoal, pickMainGoal, reachGoal, takeBack,
 } from "../goals";
 import { balances } from "../ledger";
-import { bonusDue, goalSaved, matchDue, weeksToGo } from "../selectors";
+import { bonusDue, goalSaved, mainGoal, matchDue, ownSaved } from "../selectors";
 import type { Kid } from "../types";
 import { ctx, makeKid } from "./helpers";
 
-const SWITCH = { title: "Switch 2", emoji: "🎮", target: 10_000, weekly: 500, category: "thing", visual: "rocket" } as const;
+const SWITCH = { title: "Switch 2", emoji: "🎮", target: 10_000, category: "thing", visual: "rocket" } as const;
 
 /** A kid with $80 in Spend and one $100 goal. */
 function saver(patch: Partial<Kid> = {}) {
@@ -122,7 +122,7 @@ describe("finishing a goal", () => {
     expect(balances(kid)).toMatchObject({ spend: 4000, goals: 0, total: 4000 });
     expect(kid.goals[1].reachedAt).toBeDefined();
     expect(kid.handoffs).toMatchObject([{ kind: "goal", amount: 4000 }]);
-    expect(kid.purchases[0]).toMatchObject({ how: "goal", price: 4000, delayDays: 0 });
+    expect(kid.purchases[0]).toMatchObject({ how: "goal", price: 4000 });
   });
 
   test("savings above a lowered target come back to Spend", () => {
@@ -134,6 +134,15 @@ describe("finishing a goal", () => {
   });
 });
 
+test("a match still waiting when the goal is finished isn't lost", () => {
+  let { kid } = saver();
+  kid = addGoal(kid, { ...SWITCH, target: 4000 }, ctx());
+  const goalId = kid.goals[1].id;
+  kid = reachGoal(boostGoal(kid, { goalId, amount: 4000 }, ctx()), { goalId }, ctx());
+  expect(matchDue(kid, goalId)).toBe(1000);
+  expect(balances(approveMatch(kid, { goalId }, ctx())).vault).toBe(1000);
+});
+
 test("letting go of a goal returns the kid's savings and sends the match to the Vault", () => {
   let { kid, goalId } = saver();
   kid = boostGoal(kid, { goalId, amount: 4000 }, ctx());
@@ -143,16 +152,35 @@ test("letting go of a goal returns the kid's savings and sends the match to the 
   expect(balances(kid)).toEqual({ spend: 8000, give: 0, vault: 1000, goals: 0, total: 9000 });
 });
 
-describe("weeksToGo", () => {
-  test("rounds up to whole weeks", () => {
-    const { kid, goalId } = saver();
-    expect(weeksToGo(boostGoal(kid, { goalId, amount: 100 }, ctx()), goalId)).toBe(20);
+describe("the goal on the board", () => {
+  test("is the first one until the kid picks another", () => {
+    const { kid } = saver();
+    const two = addGoal(kid, { ...SWITCH, title: "Camp" }, ctx());
+    expect(mainGoal(two)?.title).toBe("Switch 2");
+    expect(mainGoal(pickMainGoal(two, { goalId: two.goals[1].id }, ctx()))?.title).toBe("Camp");
   });
-  test("is unknown without a weekly plan, and zero when the money is there", () => {
+  test("moves on by itself once a goal is reached", () => {
     let { kid } = saver();
-    kid = addGoal(kid, { ...SWITCH, target: 1000, weekly: 0 }, ctx());
-    const goalId = kid.goals[1].id;
-    expect(weeksToGo(kid, goalId)).toBeNull();
-    expect(weeksToGo(boostGoal(kid, { goalId, amount: 1000 }, ctx()), goalId)).toBe(0);
+    kid = addGoal(kid, { ...SWITCH, title: "Book", target: 1000 }, ctx());
+    kid = pickMainGoal(kid, { goalId: kid.goals[1].id }, ctx());
+    kid = boostGoal(kid, { goalId: kid.goals[1].id, amount: 1000 }, ctx());
+    kid = reachGoal(kid, { goalId: kid.goals[1].id }, ctx());
+    expect(mainGoal(kid)?.title).toBe("Switch 2");
   });
+  test("can't be a finished one", () => {
+    let { kid } = saver();
+    kid = addGoal(kid, { ...SWITCH, target: 1000 }, ctx());
+    const goalId = kid.goals[1].id;
+    kid = reachGoal(boostGoal(kid, { goalId, amount: 1000 }, ctx()), { goalId }, ctx());
+    expect(() => pickMainGoal(kid, { goalId }, ctx())).toThrow();
+  });
+  test("is nothing when there are no goals", () => expect(mainGoal(makeKid())).toBeNull());
+});
+
+test("money split into a goal counts as the kid's own, so it earns the match and can be taken back", () => {
+  let { kid, goalId } = saver({ split: { goal: 60, spend: 20, give: 10, vault: 10 } });
+  kid = addMoney(kid, { amount: 1000, label: "Raked leaves", to: "split" }, ctx());
+  expect(ownSaved(kid, goalId)).toBe(600);
+  expect(matchDue(kid, goalId)).toBe(150);
+  expect(goalSaved(takeBack(kid, { goalId, amount: 600 }, ctx()), goalId)).toBe(0);
 });

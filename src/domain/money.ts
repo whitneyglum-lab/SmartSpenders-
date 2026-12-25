@@ -27,9 +27,13 @@ export function parseMoney(text: string): Cents | null {
   return cents > MAX_CENTS ? null : cents;
 }
 
-/** Splits by percent. Spend takes the rounding remainder so the parts always add up. */
+/** Splits by percent. Fun takes the rounding remainder so the parts always add up. */
 export function splitCents(amount: Cents, split: Split): Split {
+  const goal = Math.floor((amount * split.goal) / 100);
   const give = Math.floor((amount * split.give) / 100);
   const vault = Math.floor((amount * split.vault) / 100);
-  return { spend: amount - give - vault, give, vault };
+  return { goal, spend: amount - goal - give - vault, give, vault };
 }
+
+/** What a match of `percent` adds to each dollar, the way you'd say it. */
+export const perDollar = (percent: number): string => (percent < 100 ? `${percent}¢` : fmt(percent));

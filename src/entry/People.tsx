@@ -59,7 +59,7 @@ export function People({ onKid, onParent }: { onKid: (id: string) => void; onPar
                 </View>
                 <View style={{ flex: 1 }}>
                   <Txt style={{ fontFamily: theme.fonts.display, fontSize: 24, lineHeight: 30, color: theme.text }}>{k.name}</Txt>
-                  <Txt style={{ fontFamily: theme.fonts.body, color: theme.textMuted }}>{k.onboarded ? theme.tagline : "Tap to set up your jars"}</Txt>
+                  <Txt style={{ fontFamily: theme.fonts.body, color: theme.textMuted }}>{k.onboarded ? theme.tagline : "Tap to get started"}</Txt>
                 </View>
               </Pressable>
             );
@@ -68,7 +68,7 @@ export function People({ onKid, onParent }: { onKid: (id: string) => void; onPar
             <Row gap={16}>
               <View style={{ flex: 1 }}>
                 <Txt size="heading">Grown-ups</Txt>
-                <Txt tone="muted">Approvals, opportunities and settings</Txt>
+                <Txt tone="muted">Approvals, chores and settings</Txt>
               </View>
               {waiting > 0 && <Pill label={`${waiting} waiting`} tone="accent" />}
             </Row>

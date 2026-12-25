@@ -1,17 +1,17 @@
 import React, { useState } from "react";
 import { View } from "react-native";
 import { AVATARS } from "../content/kid";
-import { addMoney, correctBalance, releaseVault, sendCheer } from "../domain/bank";
+import { addMoney, correctBalance, releaseVault, sendCheer, sendGift, takeGiftBack } from "../domain/bank";
 import { updateKid, type KidPatch } from "../domain/kid";
 import { balances } from "../domain/ledger";
 import { fmt } from "../domain/money";
 import { editOpportunity, postOpportunity, removeOpportunity } from "../domain/opportunities";
-import { activeGoals, dueReflections, goalSaved, insights, tierFor, weekStreak, weeksToGo } from "../domain/selectors";
+import { activeGoals, dueReflections, goalSaved, insights, pourOrder, tierFor, vaultMatched, weekStreak } from "../domain/selectors";
 import { conversationStarters } from "../domain/starters";
-import { ageNow, WEEKDAYS } from "../domain/time";
-import type { Bucket, Cents, Opportunity, Split } from "../domain/types";
+import { ageNow, ago, WEEKDAYS } from "../domain/time";
+import type { Bucket, Cents, Opportunity, Share, Split } from "../domain/types";
 import { OpportunityForm } from "../kid/Earn";
-import { TimeLeft } from "../kid/Home";
+import { ToGo } from "../kid/Goals";
 import { Seen } from "../kid/LookBack";
 import { SplitPicker } from "../kid/Setup";
 import { useFamily, useKid, useStore } from "../state/AppState";
@@ -23,7 +23,7 @@ import { Chips, EmojiPicker, Field, MoneyField } from "../ui/Field";
 import { Page, Section } from "../ui/Page";
 import { ProgressBar } from "../ui/ProgressBar";
 import { Confirm, Sheet } from "../ui/Sheet";
-import { BUCKETS, SplitBar } from "../ui/SplitBar";
+import { BUCKETS, SHARES, SplitBar } from "../ui/SplitBar";
 import { Txt } from "../ui/Txt";
 import { Inbox } from "./Inbox";
 import { paydayOptions } from "./KidForm";
@@ -61,10 +61,10 @@ export function KidDetail({ onBack }: { onBack: () => void }) {
         </View>
         <Row style={{ alignItems: "flex-start", flexWrap: "wrap" }}>
           {[
-            { label: "Spend", value: b.spend, color: t.buckets.spend },
+            { label: "Goals", value: b.goals, color: t.buckets.goal },
+            { label: "Fun", value: b.spend, color: t.buckets.spend },
             { label: "Give", value: b.give, color: t.buckets.give },
             { label: "Vault", value: b.vault, color: t.buckets.vault },
-            { label: "Goals", value: b.goals, color: t.textMuted },
           ].map((x) => (
             <View key={x.label} style={{ flexGrow: 1, minWidth: 64 }}>
               <Row gap={6}>
@@ -86,7 +86,7 @@ export function KidDetail({ onBack }: { onBack: () => void }) {
       <Chips<Tab>
         options={[
           { value: "now", label: "Right now" },
-          { value: "work", label: "Opportunities" },
+          { value: "work", label: "Chores" },
           { value: "look", label: "Look back" },
           { value: "setup", label: "Money setup" },
         ]}
@@ -110,11 +110,20 @@ export function KidDetail({ onBack }: { onBack: () => void }) {
 }
 
 function RightNow() {
-  const { kid, now } = useKid();
-  const goals = activeGoals(kid);
+  const { kid, now, act } = useKid();
+  const goals = pourOrder(kid);
   return (
     <>
       <Inbox kids={[kid]} />
+      {kid.gifts.length > 0 && (
+        <Section title="Waiting to be opened">
+          <Card style={{ gap: 12 }}>
+            {kid.gifts.map((g) => (
+              <Line key={g.id} emoji="🎁" title={`${fmt(g.amount)} from ${g.from}`} detail={ago(g.at, now)} right={<Button small kind="quiet" label="Take back" accessibilityLabel={`Take back ${fmt(g.amount)} from ${g.from}`} onPress={() => act(takeGiftBack, { id: g.id })} />} />
+            ))}
+          </Card>
+        </Section>
+      )}
       <Section title="Talk about it">
         <Card style={{ gap: 12 }}>
           {conversationStarters(kid, now).map((s, i) => (
@@ -133,13 +142,24 @@ function RightNow() {
         )}
         {goals.map((g) => (
           <Card key={g.id} style={{ gap: 10 }}>
-            <Line emoji={g.emoji} title={g.title} detail={`${fmt(goalSaved(kid, g.id))} of ${fmt(g.target)}`} right={<TimeLeft weeks={weeksToGo(kid, g.id)} />} />
+            <Line emoji={g.emoji} title={g.title} detail={`${fmt(goalSaved(kid, g.id))} of ${fmt(g.target)}`} right={<ToGo kid={kid} goal={g} />} />
             <ProgressBar value={goalSaved(kid, g.id) / g.target} label={`${g.title} progress`} />
           </Card>
         ))}
+        {goals.length > 0 && kid.split.goal === 0 && (
+          <Card>
+            <Txt>
+              Nothing {kid.name} earns goes to a goal by itself, because the goal share is 0%. You can change that in Money setup.
+            </Txt>
+          </Card>
+        )}
         {kid.dream && (
           <Card>
-            <Line emoji={kid.dream.emoji} title={kid.dream.title} detail={`Vault dream, at age ${kid.dream.age}`} />
+            <Line
+              emoji={kid.dream.emoji}
+              title={kid.dream.title}
+              detail={`In the Vault, for age ${kid.dream.age}${kid.vaultMatch.percent > 0 ? `. You've matched ${fmt(vaultMatched(kid))} of ${fmt(kid.vaultMatch.cap)}.` : ""}`}
+            />
           </Card>
         )}
       </Section>
@@ -159,7 +179,7 @@ function Work() {
   const done = kid.opportunities.filter((o) => o.status === "done").slice(0, 10);
   return (
     <>
-      <Button icon="plus" label="Post an opportunity" onPress={() => setEditing("new")} />
+      <Button icon="plus" label="Post a chore or challenge" onPress={() => setEditing("new")} />
       {live.length === 0 && (
         <Card>
           <Txt tone="muted">Nothing posted. Think of something that really helps, and pay what it's worth to you.</Txt>
@@ -167,7 +187,7 @@ function Work() {
       )}
       {live.map((o) => (
         <Card key={o.id} style={{ gap: 10 }}>
-          <Line emoji={o.emoji} title={o.title} detail={`${fmt(o.payout)}${o.repeats ? ", reopens every time" : ""}${o.source === "world" ? ", self-started" : ""}`} right={<Pill label={STATUS[o.status]} tone={o.status === "open" ? "neutral" : "accent"} />} />
+          <Line emoji={o.emoji} title={o.title} detail={`${fmt(o.payout)}${o.repeats ? ", reopens every time" : ""}${o.needsPhoto ? ", photo needed" : ""}${o.source === "world" ? ", self-started" : ""}`} right={<Pill label={STATUS[o.status]} tone={o.status === "open" ? "neutral" : "accent"} />} />
           {o.source === "parent" && o.status === "open" && (
             <Row>
               <Button small kind="secondary" label="Edit" accessibilityLabel={`Edit ${o.title}`} onPress={() => setEditing(o)} />
@@ -185,10 +205,10 @@ function Work() {
           </Card>
         </Section>
       )}
-      <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing === "new" ? "Post an opportunity" : "Edit opportunity"}>
+      <Sheet open={!!editing} onClose={() => setEditing(null)} title={editing === "new" ? "Post a chore or challenge" : "Edit this one"}>
         {editing && (
           <OpportunityForm
-            repeatable
+            grownup
             initial={editing === "new" ? undefined : editing}
             submitLabel={editing === "new" ? `Post it for ${kid.name}` : "Save changes"}
             onSubmit={(input) => (editing === "new" ? act(postOpportunity, input) : act(editOpportunity, { id: editing.id, patch: input })) && setEditing(null)}
@@ -239,7 +259,7 @@ function Cheer({ onClose }: { onClose: () => void }) {
   const [text, setText] = useState("");
   return (
     <>
-      <Txt tone="muted">Name something you noticed. It lands at the top of {kid.name}'s Home.</Txt>
+      <Txt tone="muted">Name something you noticed. It lands on {kid.name}'s Home.</Txt>
       <EmojiPicker label="With" options={["👏", "💛", "🌟", "💪", "🥳", "🌱"]} value={emoji} onChange={setEmoji} />
       <Field label="Say it" value={text} onChangeText={setText} multiline maxLength={200} placeholder="You waited a whole week on that. I noticed." />
       <Button label="Send" disabled={!text.trim()} onPress={() => act(sendCheer, { emoji, text, from: parentName }) && (onClose(), say("Sent."))} />
@@ -249,28 +269,55 @@ function Cheer({ onClose }: { onClose: () => void }) {
 
 const WHERE: { value: Bucket | "split"; label: string }[] = [
   { value: "split", label: "Split it as usual" },
-  { value: "spend", label: "Spend" },
+  { value: "spend", label: "Fun" },
   { value: "give", label: "Give" },
   { value: "vault", label: "Vault" },
 ];
 
 function AddMoney({ onClose }: { onClose: () => void }) {
   const { kid, act } = useKid();
+  const { say } = useStore();
+  const [how, setHow] = useState<"gift" | "straight">("gift");
   const [amount, setAmount] = useState<Cents | null>(null);
+  const [from, setFrom] = useState("");
+  const [note, setNote] = useState("");
   const [label, setLabel] = useState("");
   const [to, setTo] = useState<Bucket | "split">("split");
+  const gift = how === "gift";
   return (
     <>
-      <Txt tone="muted">For birthday money, savings they already have, or anything handed to you to look after.</Txt>
+      <Chips
+        options={[
+          { value: "gift", label: "🎁 A gift to open" },
+          { value: "straight", label: "Straight in" },
+        ]}
+        value={how}
+        onChange={setHow}
+      />
+      <Txt tone="muted">
+        {gift
+          ? `For money from Grandma, a birthday, or you. ${kid.name} unwraps it. It's all Fun money unless they choose to save or give some.`
+          : "For savings they already have, or anything handed to you to look after."}
+      </Txt>
       <MoneyField label="How much?" value={amount} onChange={setAmount} />
-      <Field label="What's it from?" value={label} onChangeText={setLabel} placeholder="Birthday money from Grandma" />
-      <Chips label="Where should it go?" options={WHERE} value={to} onChange={setTo} />
-      <Button label={amount ? `Add ${fmt(amount)} for ${kid.name}` : "Add it"} disabled={!amount} onPress={() => act(addMoney, { amount: amount!, label: label.trim() || "Added money", to }) && onClose()} />
+      {gift ? (
+        <>
+          <Field label="Who's it from?" value={from} onChangeText={setFrom} placeholder="Grandma" maxLength={30} />
+          <Field label="A note (optional)" value={note} onChangeText={setNote} multiline maxLength={140} placeholder="Happy birthday! Do something fun." />
+          <Button label="Wrap it up" disabled={!amount || !from.trim()} onPress={() => act(sendGift, { amount: amount!, from, note }) && (onClose(), say(`It's waiting for ${kid.name} to open.`))} />
+        </>
+      ) : (
+        <>
+          <Field label="What's it from?" value={label} onChangeText={setLabel} placeholder="Their piggy bank" />
+          <Chips label="Where should it go?" options={WHERE} value={to} onChange={setTo} />
+          <Button label={amount ? `Add ${fmt(amount)} for ${kid.name}` : "Add it"} disabled={!amount} onPress={() => act(addMoney, { amount: amount!, label: label.trim() || "Added money", to }) && onClose()} />
+        </>
+      )}
     </>
   );
 }
 
-type Setting = "weekly" | "split" | "match" | "bonus" | "rate" | "open" | "fix" | "profile";
+type Setting = "weekly" | "split" | "match" | "later" | "bonus" | "rate" | "open" | "fix" | "profile";
 
 function MoneySetup({ onRemoved }: { onRemoved: () => void }) {
   const { kid, now } = useKid();
@@ -279,7 +326,8 @@ function MoneySetup({ onRemoved }: { onRemoved: () => void }) {
   const [removing, setRemoving] = useState(false);
   const rows: { id: Setting; title: string; value: string }[] = [
     { id: "weekly", title: "Weekly money", value: kid.weekly ? `${fmt(kid.weekly)} every ${WEEKDAYS[kid.payday]}` : "Off" },
-    { id: "match", title: "Your match", value: kid.match.percent ? `${kid.match.percent}% on ${kid.match.scope === "all" ? "every goal" : "experiences only"}` : "Off" },
+    { id: "later", title: "Long-term match", value: kid.vaultMatch.percent ? `${kid.vaultMatch.percent}% on the Vault, ${fmt(vaultMatched(kid))} of ${fmt(kid.vaultMatch.cap)} so far` : "Off" },
+    { id: "match", title: "Goal match", value: kid.match.percent ? `${kid.match.percent}% on ${kid.match.scope === "all" ? "every goal" : "experiences only"}` : "Off" },
     { id: "bonus", title: "Halfway bonus", value: kid.bonus ? `${fmt(kid.bonus)} when a goal passes 50%` : "Off" },
     { id: "rate", title: "Vault growth", value: `You pay ${kid.vaultRate}% a year` },
     { id: "open", title: "Open the Vault", value: "When the big dream arrives" },
@@ -316,7 +364,8 @@ function MoneySetup({ onRemoved }: { onRemoved: () => void }) {
 
       <Sheet open={open === "weekly"} onClose={close} title="Weekly money">{open === "weekly" && <Weekly onClose={close} />}</Sheet>
       <Sheet open={open === "split"} onClose={close} title="How every dollar splits">{open === "split" && <SplitEditor onClose={close} />}</Sheet>
-      <Sheet open={open === "match"} onClose={close} title="Your match">{open === "match" && <Match onClose={close} />}</Sheet>
+      <Sheet open={open === "later"} onClose={close} title="Long-term match">{open === "later" && <LaterMatch onClose={close} />}</Sheet>
+      <Sheet open={open === "match"} onClose={close} title="Goal match">{open === "match" && <Match onClose={close} />}</Sheet>
       <Sheet open={open === "bonus"} onClose={close} title="Halfway bonus">{open === "bonus" && <Bonus onClose={close} />}</Sheet>
       <Sheet open={open === "rate"} onClose={close} title="Vault growth">{open === "rate" && <Rate onClose={close} />}</Sheet>
       <Sheet open={open === "open"} onClose={close} title="Open the Vault">{open === "open" && <OpenVault onClose={close} />}</Sheet>
@@ -362,28 +411,31 @@ function SplitEditor({ onClose }: FormProps) {
   const { kid } = useKid();
   const save = useSave(onClose);
   const [split, setSplit] = useState<Split>(kid.split);
-  const step = (bucket: "give" | "vault", by: number) => {
-    const next = { ...split, [bucket]: split[bucket] + by };
-    next.spend = 100 - next.give - next.vault;
-    if (next[bucket] >= 0 && next.spend >= 0) setSplit(next);
+  const step = (share: Exclude<Share, "spend">, by: number) => {
+    const next = { ...split, [share]: split[share] + by };
+    next.spend = 100 - next.goal - next.give - next.vault;
+    if (next[share] >= 0 && next.spend >= 0) setSplit(next);
   };
   return (
     <>
       <SplitPicker value={split} onChange={setSplit} />
       <Card style={{ gap: 12 }}>
         <Txt bold>Or set your own</Txt>
-        {BUCKETS.filter((b) => b.id !== "spend").map((b) => (
+        {SHARES.flatMap((b) => (b.id === "spend" ? [] : [{ ...b, id: b.id }])).map((b) => (
           <Row key={b.id}>
             <Txt style={{ flex: 1 }}>
               {b.emoji} {b.label}
             </Txt>
-            <IconButton icon="minus" label={`Less ${b.label}`} onPress={() => step(b.id as "give" | "vault", -5)} />
+            <IconButton icon="minus" label={`Less ${b.label}`} onPress={() => step(b.id, -5)} />
             <Txt bold style={{ width: 48 }} center>
               {split[b.id]}%
             </Txt>
-            <IconButton icon="plus" label={`More ${b.label}`} onPress={() => step(b.id as "give" | "vault", 5)} />
+            <IconButton icon="plus" label={`More ${b.label}`} onPress={() => step(b.id, 5)} />
           </Row>
         ))}
+        <Txt size="small" tone="muted">
+          Fun gets the rest: {split.spend}%. Gifts skip the split and go to Fun.
+        </Txt>
         <SplitBar split={split} />
       </Card>
       <Button label="Save" onPress={() => save({ split })} />
@@ -393,6 +445,31 @@ function SplitEditor({ onClose }: FormProps) {
 
 const percents = (ns: number[]) => ns.map((n) => ({ value: n, label: n === 0 ? "Off" : `${n}%` }));
 
+function LaterMatch({ onClose }: FormProps) {
+  const { kid } = useKid();
+  const save = useSave(onClose);
+  const [percent, setPercent] = useState(kid.vaultMatch.percent);
+  const [cap, setCap] = useState<Cents | null>(kid.vaultMatch.cap || null);
+  const on = percent > 0;
+  return (
+    <>
+      <Txt tone="muted">
+        For the big things: college, a first car. When {kid.name}'s money goes in the Vault, yours goes in too, and it all grows together.
+      </Txt>
+      <Chips label="You add" options={percents([0, 25, 50, 100, 200])} value={percent} onChange={setPercent} />
+      {on && (
+        <>
+          <MoneyField label="Up to, in total" value={cap} onChange={setCap} hint={`You've matched ${fmt(vaultMatched(kid))} so far.`} />
+          <Txt>
+            When {kid.name} saves $10, you add {fmt(percent * 10)}. It happens by itself, so {kid.name} sees it right away.
+          </Txt>
+        </>
+      )}
+      <Button label="Save" disabled={on && !cap} onPress={() => save({ vaultMatch: { percent, cap: cap ?? 0 } })} />
+    </>
+  );
+}
+
 function Match({ onClose }: FormProps) {
   const { kid } = useKid();
   const save = useSave(onClose);
@@ -400,7 +477,7 @@ function Match({ onClose }: FormProps) {
   const [scope, setScope] = useState(kid.match.scope);
   return (
     <>
-      <Txt tone="muted">Like a 401(k) match. When {kid.name} saves toward a goal, you add a share. Each match waits for your OK.</Txt>
+      <Txt tone="muted">When {kid.name} saves toward a goal, you add a share. Each match waits for your OK.</Txt>
       <Chips label="You add" options={percents([0, 10, 15, 25, 50, 100])} value={percent} onChange={setPercent} />
       <Chips
         label="On"
@@ -437,7 +514,7 @@ function Rate({ onClose }: FormProps) {
   const { vault } = balances(kid);
   return (
     <>
-      <Txt tone="muted">You're the bank here. This is what you pay on the Vault, added a little every payday.</Txt>
+      <Txt tone="muted">You're the bank here. This is what you pay on the Vault, added a little every payday, like a high-yield savings account.</Txt>
       <Chips label="Per year" options={percents([0, 3, 5, 7, 10])} value={rate} onChange={setRate} />
       <Txt>On today's {fmt(vault)}, that costs you about {fmt(Math.round((vault * rate) / 100))} over the next year.</Txt>
       <Button label="Save" onPress={() => save({ vaultRate: rate })} />
@@ -452,11 +529,11 @@ function OpenVault({ onClose }: FormProps) {
   return (
     <>
       <Txt tone="muted">
-        Moves money from the Vault to Spend. {kid.dream ? `${kid.name} is waiting for ${kid.dream.title} at age ${kid.dream.age}, so make it a moment.` : "Do it together."}
+        Moves money from the Vault to Fun. {kid.dream ? `${kid.name} is waiting for ${kid.dream.title} at age ${kid.dream.age}, so make it a moment.` : "Do it together."}
       </Txt>
       <MoneyField label="How much?" value={amount} onChange={setAmount} hint={`${fmt(vault)} in the Vault.`} />
       {vault > 0 && <Chips options={[{ value: vault, label: `All ${fmt(vault)}` }]} value={amount} onChange={setAmount} />}
-      <Button label={amount ? `Move ${fmt(amount)} to Spend` : "Move to Spend"} disabled={!amount} onPress={() => act(releaseVault, { amount: amount! }) && onClose()} />
+      <Button label={amount ? `Move ${fmt(amount)} to Fun` : "Move to Fun"} disabled={!amount} onPress={() => act(releaseVault, { amount: amount! }) && onClose()} />
     </>
   );
 }
@@ -469,7 +546,7 @@ function Fix({ onClose }: FormProps) {
   const [label, setLabel] = useState("");
   return (
     <>
-      <Chips label="Which jar?" options={BUCKETS.map((b) => ({ value: b.id, label: `${b.label} ${fmt(balances(kid)[b.id])}` }))} value={bucket} onChange={setBucket} />
+      <Chips label="Which one?" options={BUCKETS.map((b) => ({ value: b.id, label: `${b.label} ${fmt(balances(kid)[b.id])}` }))} value={bucket} onChange={setBucket} />
       <Chips
         label="Do what?"
         options={[

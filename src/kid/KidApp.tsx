@@ -78,7 +78,7 @@ function Tabs({ onSwitch }: { onSwitch: () => void }) {
     <>
       <Header onSwitch={onSwitch} />
       <View style={{ flex: 1 }}>
-        {tab === "home" && <Home nav={nav} />}
+        {tab === "home" && <Home nav={nav} covered={!!goalId || !!draft || !!check || giving} />}
         {tab === "goals" && <Goals nav={nav} />}
         {tab === "earn" && <Earn />}
         {tab === "look" && <LookBack nav={nav} />}
@@ -87,7 +87,7 @@ function Tabs({ onSwitch }: { onSwitch: () => void }) {
       <TabBar current={tab} badges={badges} onChange={setTab} />
       <GoalSheet goalId={goalId} onClose={() => setGoalId(null)} />
       <NewGoalSheet draft={draft} onClose={() => setDraft(null)} />
-      <SpendCheckSheet start={check} onClose={() => setCheck(null)} onMakeGoal={nav.newGoal} />
+      <SpendCheckSheet start={check} onClose={() => setCheck(null)} onMakeGoal={nav.newGoal} onEarn={() => nav.go("earn")} />
       <GiveSheet open={giving} onClose={() => setGiving(false)} />
     </>
   );

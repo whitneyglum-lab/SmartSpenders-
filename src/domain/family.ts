@@ -8,7 +8,7 @@ export { sampleFamily } from "./sample";
 
 export function newFamily(a: { parentName: string; pin: string | null }, ctx: Ctx): Family {
   return {
-    version: 1,
+    version: 2,
     sample: false,
     createdAt: ctx.now,
     parentName: a.parentName.trim(),
@@ -61,15 +61,42 @@ export function readBackup(text: string): Family {
   }
 }
 
-/** Refuses anything the screens or the money maths couldn't safely use. */
+/** In version 1, each goal took its own weekly amount out of Spend. Now goals have a share of everything earned. */
+function fromVersion1(f: Record<string, unknown>): Record<string, unknown> {
+  const without = (v: unknown, what: string, ...gone: string[]) => Object.fromEntries(Object.entries(obj(v, what)).filter(([k]) => !gone.includes(k)));
+  const kids = list(f.kids, "kids").map((v) => {
+    const kid = obj(v, "kid");
+    const split = obj(kid.split, "split");
+    const goals = list(kid.goals, "goals").map((g) => obj(g, "goals"));
+    const planned = goals.filter((g) => !g.reachedAt).reduce((s, g) => s + int(g.weekly, "goals.weekly"), 0);
+    const weekly = int(kid.weekly, "weekly");
+    const spend = int(split.spend, "split");
+    const goal = weekly > 0 ? Math.min(spend, Math.round((planned / weekly) * 100)) : 0;
+    return {
+      ...kid,
+      split: { ...split, goal, spend: spend - goal },
+      goals: goals.map((g) => without(g, "goals", "weekly")),
+      purchases: list(kid.purchases, "purchases").map((p) => without(p, "purchases", "delayDays", "delayedGoal")),
+      vaultMatch: { percent: 0, cap: 0, upTo: 0 },
+      gifts: [],
+      view: null,
+      mainGoalId: null,
+      seen: null,
+    };
+  });
+  return { ...f, version: 2, kids };
+}
+
+/** Refuses anything the screens or the money maths couldn't safely use. Families from an older version are brought up to date. */
 export function checkFamily(value: unknown): Family {
-  const f = obj(value, "family");
-  if (f.version !== 1) throw new Error("it was made by a different version of the app");
+  const given = obj(value, "family");
+  const f = given.version === 1 ? fromVersion1(given) : given;
+  if (f.version !== 2) throw new Error("it was made by a different version of the app");
   str(f.parentName, "parentName");
   if (f.pin !== null) str(f.pin, "pin");
   if (f.pinResetAt !== null) int(f.pinResetAt, "pinResetAt");
   list(f.kids, "kids").forEach(checkKid);
-  return value as Family;
+  return f as Family;
 }
 
 function checkKid(value: unknown) {
@@ -80,12 +107,16 @@ function checkKid(value: unknown) {
   num(k.vaultCarry, "vaultCarry");
 
   const split = obj(k.split, "split");
-  const parts = ["spend", "give", "vault"].map((b) => int(split[b], "split"));
-  if (parts.some((p) => p < 0) || parts[0] + parts[1] + parts[2] !== 100) throw new Error("a money split doesn't add up to 100%");
+  const parts = ["goal", "spend", "give", "vault"].map((b) => int(split[b], "split"));
+  if (parts.some((p) => p < 0) || parts.reduce((a, b) => a + b) !== 100) throw new Error("a money split doesn't add up to 100%");
 
   const match = obj(k.match, "match");
   num(match.percent, "match");
   str(match.scope, "match");
+
+  const vaultMatch = obj(k.vaultMatch, "vaultMatch");
+  for (const key of ["percent", "cap", "upTo"]) int(vaultMatch[key], "vaultMatch");
+  if (k.seen !== null) for (const key of ["done", "end", "entries"]) int(obj(k.seen, "seen")[key], "seen");
 
   const each = (key: string, strs: string[], ints: string[]) =>
     list(k[key], key).forEach((x) => {
@@ -94,12 +125,13 @@ function checkKid(value: unknown) {
       ints.forEach((n) => int(o[n], `${key}.${n}`));
     });
   each("ledger", ["id", "kind", "label", "emoji"], ["at", "spend", "give", "vault", "goal"]);
-  each("goals", ["id", "title", "emoji", "category", "visual"], ["target", "weekly", "createdAt", "matchedUpTo"]);
+  each("goals", ["id", "title", "emoji", "category", "visual"], ["target", "createdAt", "matchedUpTo"]);
   each("opportunities", ["id", "title", "emoji", "source", "effort", "status"], ["payout", "updatedAt"]);
-  each("purchases", ["id", "title", "emoji", "kind", "how"], ["at", "price", "reflectAt", "delayDays"]);
+  each("purchases", ["id", "title", "emoji", "kind", "how"], ["at", "price", "reflectAt"]);
   each("waits", ["id", "title", "emoji", "kind"], ["at", "price", "readyAt"]);
   each("skips", ["id", "title", "emoji", "kind"], ["at", "price"]);
   each("handoffs", ["id", "kind", "label", "emoji"], ["at", "amount"]);
+  each("gifts", ["id", "from", "note"], ["at", "amount"]);
   each("news", ["id", "emoji", "title", "body", "from"], ["at"]);
 }
 

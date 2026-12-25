@@ -115,7 +115,7 @@ export function LookBack({ nav }: { nav: KidNav }) {
         open={!!removing}
         onClose={() => setRemoving(null)}
         title="Take this off your list?"
-        body={removing ? `For something you returned or added by mistake. ${fmt(removing.price)} goes back to Spend.` : ""}
+        body={removing ? `For something you returned or added by mistake. ${fmt(removing.price)} goes back where it came from.` : ""}
         yes="Take it off"
         onYes={() => removing && act(removePurchase, { id: removing.id })}
       />
@@ -171,7 +171,7 @@ function Ask({ p, onDone }: { p: Purchase; onDone: (a: Omit<Reflection, "at">) =
         </Txt>
       </View>
       <Chips label="Would you buy it again?" options={yesNo} value={again} onChange={setAgain} />
-      <Chips label={p.delayDays > 0 && p.delayedGoal ? `It moved ${p.delayedGoal} about ${p.delayDays} ${p.delayDays === 1 ? "day" : "days"} back. Worth it?` : `Was it worth ${fmt(p.price)}?`} options={yesNo} value={worth} onChange={setWorth} />
+      <Chips label={p.fromGoal ? `It took ${fmt(p.fromGoal.amount)} from ${p.fromGoal.title}. Worth it?` : `Was it worth ${fmt(p.price)}?`} options={yesNo} value={worth} onChange={setWorth} />
       <Field label="Anything to remember? (optional)" value={note} onChangeText={setNote} multiline maxLength={140} placeholder="What would you tell a friend?" />
       <Button label="Save" disabled={!happiness || !again || !worth} onPress={() => onDone({ happiness: happiness!, again: again === "yes", worthIt: worth === "yes", note })} />
     </>
@@ -186,7 +186,7 @@ export function Seen({ p, now }: { p: Purchase; now: number }) {
       <Line emoji={p.emoji} title={p.title} detail={`${fmt(p.price)}, ${ago(p.at, now)}`} right={<Pill label={faded ? "Faded fast" : r.happiness === 3 ? "It's okay" : "Still glowing"} tone={faded ? "warning" : r.happiness === 3 ? "neutral" : "positive"} />} />
       <Txt size="small" tone="muted">
         {FACES[r.happiness - 1]} {FACE_WORDS[r.happiness - 1]}. {r.again ? "Would buy again." : "Wouldn't buy again."}
-        {!r.worthIt && p.delayedGoal ? ` Not worth moving ${p.delayedGoal} back ${p.delayDays} days.` : ""}
+        {!r.worthIt && p.fromGoal ? ` Not worth the ${fmt(p.fromGoal.amount)} from ${p.fromGoal.title}.` : ""}
       </Txt>
       {r.note && <Txt>“{r.note}”</Txt>}
     </Card>

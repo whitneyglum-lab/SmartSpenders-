@@ -10,21 +10,31 @@ The full vision is in [PRODUCT_VISION.md](./PRODUCT_VISION.md).
 
 One app, one shared device, everyone in the family. Kids tap their name; grown-ups use a PIN.
 
+**The money rules**
+
+- **Money a kid earns** splits four ways: Goal, Fun, Give and Vault. The family picks the percentages. "Goal getter" is 60/20/10/10.
+- **Fun money is free to spend.** The goal stays right where it is.
+- **Spending more than Fun has** takes the rest from the goal, and the goal gets that many dollars farther away. The app says so before they buy.
+- **Gifts are for enjoying.** They all go to Fun, unless the kid chooses to save or give some.
+
 **For kids**
 
 - **Setup:** pick a look, a first goal, someone to help, and a big dream.
-- **Home:** Spend, Give and Vault, plus the dream that's closest.
-- **Spend check:** type in something tempting and see how many days it pushes a goal back. Then skip it, sleep on it, or buy it on purpose.
-- **Goals:** a tree, rocket or coin jar that grows. Move money in, take it back, celebrate at the end.
-- **Earn:** opportunities from home, ideas for the wider world, and "pitch your own".
+- **Home, as a game:** a board where the piece stands on the dollars saved. It walks forward when money comes in, and back when a purchase dips into the goal. Under 13s start here.
+- **Home, regular:** the same money as plain numbers. Teens start here. Anyone can switch at any time.
+- **Gifts:** Grandma's $25 arrives wrapped, with a note to open.
+- **Spend check:** type in something tempting and see whether Fun covers it. Then skip it, sleep on it, or buy it.
+- **Goals:** a tree, rocket or coin jar that grows, and "$17.60 to go".
+- **Earn:** chores and challenges from home, ideas for the wider world, and "pitch your own". Send a photo to show it's done.
 - **Look back:** a few days after buying something, how does it feel now? Patterns show up over time.
-- **Vault:** the future number, not today's, with a chart to travel through the years.
+- **Vault:** long-term money for college or a car. What they put in, what was matched, what grew by itself, a chart to travel through the years, a guessing game and money challenges.
 
 **For grown-ups**
 
-- One list of everything waiting: finished work, pitches, matches, bonuses, gifts to send.
-- Post opportunities, add money, send a cheer, fix a balance.
-- Per kid: weekly money, how it splits, your match, halfway bonus, Vault growth.
+- One list of everything waiting: finished chores with their photos, pitches, matches, bonuses.
+- Post chores and choose which ones need a photo, wrap a gift, add money, send a cheer, fix a balance.
+- Per kid: weekly money, how it splits, goal match, halfway bonus, Vault growth.
+- **Long-term match:** "I'll add 50¢ for every $1 in the Vault, up to $200." It goes in by itself, so the kid sees it land.
 - Things to talk about, drawn from what each kid actually did.
 - Backup and restore.
 
@@ -46,7 +56,7 @@ To try it on your own phone, install Expo Go, run `npm start`, and scan the code
 ```bash
 npm run typecheck
 npm test                              # the money rules
-npm run build:web && npm run e2e      # two weeks in the life of a family, in a real browser
+npm run build:web && npm run e2e      # families living with it, in a real browser
 ```
 
 The last one needs [Playwright](https://playwright.dev): `npm install --no-save playwright && npx playwright install chromium`. All of it runs on every push (`.github/workflows/check.yml`).
@@ -66,6 +76,7 @@ src/
   ui/            buttons, sheets, jars, charts
   content/       ideas, prices and copy for each age group. Start here to change words.
   entry/         welcome, family setup, "who's here?"
+  board/         the game board: 3D, sound and all. Loaded only when someone plays.
   kid/           the kid's side
   parent/        the grown-up's side
 scripts/         end-to-end test, icon drawing, local server
@@ -78,14 +89,15 @@ Two things worth knowing before changing money code:
 
 ## Choices made on purpose
 
-- **"Opportunities," not "chores."**
-- **No shaming.** Nothing scolds a purchase. Goal delays show up before buying, or when a kid says it wasn't worth it.
+- **Chores on the grown-up's side, challenges on the kid's.** Same job, but one of those words is more fun to say yes to.
+- **The game never invents money.** Every step on the board is a real dollar, and there are no points or coins to confuse with it.
+- **No shaming.** Nothing scolds a purchase. A goal moves only when its own money is spent, it moves in dollars, and the app says so before they buy.
 - **Streaks count weeks, not days,** and just start fresh when missed.
-- **Grown-ups get visibility, not control.** No spending locks. The app suggests questions to ask, not verdicts to give.
+- **Grown-ups get visibility, not control.** No spending locks, except the Vault, which a grown-up opens with them. The app suggests questions to ask, not verdicts to give.
 - **A forgotten PIN takes 24 hours to clear,** with a notice on the family screen, so it can't be done quietly. The PIN keeps curious kids out; it isn't bank security.
 
 ## What it doesn't do yet
 
-- **Share between devices.** Everything stays on the one device, so there's no account. A parent's phone and a kid's phone won't see each other. That needs a server.
-- **Move real money.** The app keeps track and a grown-up holds the cash. Cards and bank links are Phase 2 in the vision.
+- **Share between devices.** Everything stays on the one device, so there's no account. A parent's phone and a kid's phone won't see each other, so chores get approved on the device they were sent from. That needs a server.
+- **Move real money.** The app keeps track and a grown-up holds the cash. Grandma can't send money to it herself; a grown-up wraps the gift for her. Cards and bank links are Phase 2 in the vision.
 - **Send notifications.** Paydays, look-backs and approvals appear when the app is opened.

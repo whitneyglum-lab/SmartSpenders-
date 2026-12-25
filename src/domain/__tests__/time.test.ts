@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { addDays, ageNow, daysBetween, nextWeekday, spell, weekStart } from "../time";
+import { addDays, ageNow, daysBetween, nextWeekday, weekStart } from "../time";
 import { DAY, NOW } from "./helpers";
 
 const local = (y: number, m: number, d: number, h = 0) => new Date(y, m, d, h).getTime();
@@ -31,12 +31,3 @@ test("ageNow has a birthday every year", () => {
   expect(ageNow(kid, NOW + 364 * DAY)).toBe(8);
   expect(ageNow(kid, NOW + 366 * DAY)).toBe(9);
 });
-
-test.each([
-  [1, "1 week"],
-  [26, "26 weeks"],
-  [27, "6 months"],
-  [81, "19 months"],
-  [105, "2 years"],
-  [400, "8 years"],
-])("spell(%s weeks) is a length of time a kid can picture", (weeks, text) => expect(spell(weeks)).toBe(text));

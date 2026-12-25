@@ -37,14 +37,6 @@ export function ageNow(kid: { age: number; ageSetAt: number }, now: number): num
   return kid.age + Math.max(0, Math.floor(daysBetween(kid.ageSetAt, now) / 365.25));
 }
 
-/** A number of weeks, in whichever unit is easiest to picture. */
-export function spell(weeks: number): string {
-  const say = (n: number, unit: string) => `${n} ${unit}${n === 1 ? "" : "s"}`;
-  if (weeks <= 26) return say(weeks, "week");
-  if (weeks <= 104) return say(Math.round((weeks * 12) / 52), "month");
-  return say(Math.round(weeks / 52), "year");
-}
-
 /** "today", "yesterday", "5 days ago", then a date. */
 export function ago(at: number, now: number): string {
   const days = daysBetween(at, now);

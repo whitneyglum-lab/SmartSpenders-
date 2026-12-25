@@ -25,3 +25,10 @@ export function growthSeries({ years, ...plan }: Plan & { years: number }): Grow
     total: projectVault({ ...plan, years: year }),
   }));
 }
+
+/** Three answers to "what does it become?": only what went in, the real one, and far too much. */
+export function growthGuess(plan: { weekly: Cents; years: number; rate: number }): { putIn: Cents; answer: Cents; choices: Cents[] } {
+  const putIn = plan.weekly * 52 * plan.years;
+  const answer = projectVault({ start: 0, ...plan });
+  return { putIn, answer, choices: [putIn, answer, answer * 2] };
+}

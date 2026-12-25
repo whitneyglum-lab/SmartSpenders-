@@ -35,13 +35,17 @@ export const DREAM_PICKS: ByTier<Dream[]> = {
     { emoji: "🚲", title: "First real bike", age: 10 },
     { emoji: "🎸", title: "A real guitar", age: 11 },
     { emoji: "🐕", title: "Care for a pet", age: 12 },
+    { emoji: "🚗", title: "A car of my own", age: 17 },
+    { emoji: "🎓", title: "College", age: 18 },
   ],
   tweens: [
     { emoji: "🚗", title: "Used car", age: 17 },
-    { emoji: "🎓", title: "College ramen fund", age: 18 },
+    { emoji: "🎓", title: "College", age: 18 },
     { emoji: "🎒", title: "Trip after high school", age: 18 },
   ],
   teens: [
+    { emoji: "🎓", title: "College", age: 18 },
+    { emoji: "🚗", title: "First car", age: 18 },
     { emoji: "🏠", title: "First apartment", age: 22 },
     { emoji: "✈️", title: "Year of travel", age: 21 },
     { emoji: "💼", title: "Starting a business", age: 25 },
@@ -114,9 +118,9 @@ export const IDEAS: ByTier<Idea[]> = {
 };
 
 export const SPLITS: { label: string; detail: string; split: Split }[] = [
-  { label: "Spender", detail: "More fun now", split: { spend: 70, give: 5, vault: 25 } },
-  { label: "Balanced", detail: "Some now, some later", split: { spend: 50, give: 10, vault: 40 } },
-  { label: "Future-focused", detail: "Big things later", split: { spend: 30, give: 10, vault: 60 } },
+  { label: "Goal getter", detail: "Get there sooner", split: { goal: 60, spend: 20, give: 10, vault: 10 } },
+  { label: "Balanced", detail: "A bit of everything", split: { goal: 40, spend: 30, give: 10, vault: 20 } },
+  { label: "Future-focused", detail: "Big things later", split: { goal: 30, spend: 20, give: 10, vault: 40 } },
 ];
 
 export const AVATARS: ByTier<string[]> = {
@@ -134,18 +138,18 @@ export const FACE_WORDS = ["Not happy", "A bit let down", "It's okay", "Happy", 
 
 export const SETUP_COPY = {
   littles: {
-    welcome: "Let's set up your money jars.",
-    welcomeSub: "Three jars. Each one does a different job.",
+    welcome: "Let's set up your money.",
+    welcomeSub: "Every dollar you earn has four places to go.",
     look: "Pick your look.",
     goal: "Pick something you'd LOVE to save up for first.",
     cause: "Who would you like to help?",
     dream: "Now pick something BIG for later.",
-    split: "Every dollar splits 3 ways. Pick your style.",
+    split: "How should your money split up?",
     reveal: "Look what happens if you stick with it!",
   },
   tweens: {
     welcome: "Let's build your money plan.",
-    welcomeSub: "Three buckets. Each one for a different version of you.",
+    welcomeSub: "Every dollar you earn has four jobs.",
     look: "Make it yours.",
     goal: "What's the first thing you want to save up for?",
     cause: "Who do you want to help?",
@@ -155,18 +159,18 @@ export const SETUP_COPY = {
   },
   teens: {
     welcome: "Let's design the Future You fund.",
-    welcomeSub: "Three buckets: Spend, Give, and the Vault that grows quietly.",
+    welcomeSub: "Every dollar you earn has four jobs.",
     look: "Make it yours.",
     goal: "What's the short-term thing you actually want?",
     cause: "What's worth backing?",
     dream: "Now the long one. What does Future You need money for?",
-    split: "Every dollar splits 3 ways. This is your strategy.",
+    split: "Four jobs, one dollar. This is your strategy.",
     reveal: "If you don't touch the Vault, here's where you land.",
   },
 } as const;
 
 export const MONEY_IS_FOR: ByTier<string[]> = {
-  littles: ["Things you really love", "Helping someone who needs it", "A quiet jar that grows for later"],
-  tweens: ["Things that still matter a month later", "Saying yes to experiences", "Letting the Vault grow without peeking"],
+  littles: ["Things you really love", "Helping someone who needs it", "Later, when you're bigger"],
+  tweens: ["Things that still matter a month later", "Saying yes to experiences", "Growing something big for later"],
   teens: ["Freedom and options", "Backing the version of you that's coming", "Letting compounding do the boring miracle"],
 };

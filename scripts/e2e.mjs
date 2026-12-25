@@ -1,5 +1,6 @@
 // Lives through two weeks with a made-up family in a real browser, checking the money at every step.
 //   npx expo export --platform web --output-dir dist && npm run e2e
+// ONLY=photo runs just the stories with that in their name.
 // SITE_URL=https://... runs it against a deployed site instead. SHOTS=dir also saves screenshots.
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
@@ -14,15 +15,24 @@ if (shots) mkdirSync(shots, { recursive: true });
 
 const site = process.env.SITE_URL ? { url: process.env.SITE_URL, close() {} } : await serve(process.argv[2] ?? "dist");
 const shop = await serve(process.argv[2] ?? "dist"); // One that can go offline partway through.
-const browser = await chromium.launch();
 const problems = [];
 
-async function open({ width = 390, height = 844, at, url = site.url } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: shots ? 2 : 1, reducedMotion: "reduce", acceptDownloads: true, locale: "en-US" });
+// Every story gets its own browser: pages in one browser share one graphics process, and a busy board would freeze the rest.
+const LANES = 3;
+const waiting = [];
+let running = 0;
+const lane = () => (running < LANES ? void running++ : new Promise((go) => waiting.push(go)));
+const leave = () => (waiting.length ? waiting.shift()() : running--);
+
+// Drawing the board without a graphics card is slow, and Chromium says so. That is about this machine, not the app.
+const MACHINE = /GL Driver Message|GPU stall|software WebGL/;
+
+async function open(browser, { width = 390, height = 844, at, url = site.url, moving = false } = {}) {
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: shots ? 2 : 1, reducedMotion: moving ? "no-preference" : "reduce", acceptDownloads: true, locale: "en-US" });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
-  page.on("console", (m) => ["error", "warning"].includes(m.type()) && problems.push(`console ${m.type()}: ${m.text()}`));
+  page.on("console", (m) => ["error", "warning"].includes(m.type()) && !MACHINE.test(m.text()) && problems.push(`console ${m.type()}: ${m.text()}`));
   if (at) await page.clock.install({ time: at });
   await page.goto(url);
   return page;
@@ -57,9 +67,9 @@ function hands(page) {
       await h.see("You're holding for");
       const text = await page.locator("body").innerText();
       const cents = (label) => Math.round(Number(new RegExp(`${label}\\s+\\$([\\d,.]+)`).exec(text)[1].replace(/,/g, "")) * 100);
-      const parts = { spend: cents("Spend"), give: cents("Give"), vault: cents("Vault"), goals: cents("Goals") };
+      const parts = { goals: cents("Goals"), fun: cents("Fun"), give: cents("Give"), vault: cents("Vault") };
       const total = Math.round(Number(/You're holding for \w+\s+\$([\d,.]+)/.exec(text)[1].replace(/,/g, "")) * 100);
-      assert.equal(parts.spend + parts.give + parts.vault + parts.goals, total, "the jars add up to the total");
+      assert.equal(sum(parts), total, "the four parts add up to the total");
       return parts;
     },
   };
@@ -67,19 +77,25 @@ function hands(page) {
 }
 
 async function story(name, options, run) {
-  const page = await open(options);
+  if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
+  await lane();
+  const began = Date.now();
+  const took = () => `${Math.round((Date.now() - began) / 1000)}s`;
+  const browser = await chromium.launch();
+  const page = await open(browser, options);
   const h = hands(page);
   let step = "opening the app";
   const did = (what) => (step = what);
   try {
     await run(h, did);
-    console.log(`ok    ${name}`);
+    console.log(`ok    ${name} (${took()})`);
   } catch (e) {
     problems.push(`${name}: after "${step}": ${e.message.split("\n").slice(0, 6).join("\n      ")}`);
-    console.log(`FAIL  ${name}`);
+    console.log(`FAIL  ${name} (${took()})`);
     await page.screenshot({ path: `e2e-failed-${name.replace(/\W+/g, "-")}.png` }).catch(() => {});
   } finally {
-    await page.context().close();
+    await browser.close();
+    leave();
   }
 }
 
@@ -122,8 +138,6 @@ async function setUp(h, did) {
   await h.pick("Something else");
   await h.type("What is it?", "Drum kit");
   await h.type("How much does it cost?", "40");
-  await h.type("Save each week", "5");
-  await h.see("About 8 weeks from now, and sooner with boosts.");
   await h.tap("Next");
   await h.pick("Animal shelter");
   await h.tap("Next");
@@ -131,12 +145,12 @@ async function setUp(h, did) {
   await h.type("What is it?", "Northern lights");
   await h.type("How old will you be?", "18");
   await h.tap("Next");
-  await h.pick(/.*/); // the first split
+  await h.pick("Goal getter"); // 60% goal, 20% fun, 10% give, 10% vault
   await h.tap("Next");
   await h.see("Your Vault at age 18");
   await h.tap("Start");
-  await h.see("Closest dream");
-  await h.see("Drum kit");
+  await h.page.locator("canvas").waitFor(); // Under 13, Home is a game board.
+  await h.see("$40 to go");
   did("the kid's setup");
 }
 
@@ -147,17 +161,18 @@ await Promise.all([
     await setUp(h, did);
     await h.shot("kid-home-new");
 
-    // Birthday money, straight to Spend so the sums below are easy to follow.
+    // Birthday money, straight to Fun so the sums below are easy to follow.
     await h.tap("Switch person");
     await asParent(h, "Maya");
-    assert.deepEqual(await h.holding(), { spend: 0, give: 0, vault: 0, goals: 0 });
+    assert.deepEqual(await h.holding(), { goals: 0, fun: 0, give: 0, vault: 0 });
     await h.tap("Add money");
+    await h.pick("Straight in");
     await h.type("How much?", "50");
     await h.type("What's it from?", "Birthday money");
-    await h.pick("Spend");
+    await h.pick("Fun");
     await h.tap("Add $50 for Maya");
     await h.closed();
-    assert.deepEqual(await h.holding(), { spend: 5000, give: 0, vault: 0, goals: 0 });
+    assert.deepEqual(await h.holding(), { goals: 0, fun: 5000, give: 0, vault: 0 });
     await h.tap("Send a cheer");
     await h.type("Say it", "I saw you help Leo with his shoes.");
     await h.tap("Send");
@@ -170,15 +185,17 @@ await Promise.all([
     await h.see("I saw you help Leo with his shoes.");
     await h.tap("Dismiss: From Mom");
     await h.gone("I saw you help Leo with his shoes.");
-    await h.tap("Check something");
+    await h.tap("Buy something");
     await h.type("What is it?", "Game skin");
     await h.type("How much?", "10");
     await h.tap("Check it");
-    await h.see("Moves Drum kit farther away by");
+    await h.see("Your Fun money covers it.");
+    await h.see("Drum kit stays right where it is.");
     await h.shot("spend-check");
     await h.tap("Skip it, keep $10");
     await h.tap("Move $10 to Drum kit");
     await h.closed();
+    await h.see("$30 to go");
     did("skipping a purchase and boosting the goal");
 
     await h.tap("Check something");
@@ -193,17 +210,17 @@ await Promise.all([
     await h.type("How much?", "8.50");
     await h.pick("Something to do");
     await h.tap("I already bought it");
-    await h.see("You bought it on purpose.");
+    await h.see("Enjoy it!");
     await h.tap("Done");
     await h.closed();
     did("sleeping on one thing and buying another");
 
-    // Too expensive: offers a goal instead of letting Spend go below zero.
+    // Too expensive even with the goal's money: offers a goal instead.
     await h.tap("Check something");
     await h.type("What is it?", "Scooter");
     await h.type("How much?", "90");
     await h.tap("Check it");
-    await h.see(/You're \$58\.50 short right now/);
+    await h.see(/You're \$48\.50 short right now/);
     await h.tap("Make it a goal");
     await h.tap("Start saving");
     await h.closed();
@@ -215,7 +232,7 @@ await Promise.all([
     await h.see("Still want Hoodie?");
     await h.tap("Decide now");
     await h.tap("Skip it, keep $12");
-    await h.tap("Leave it in Spend");
+    await h.tap("Leave it in Fun");
     await h.closed();
     await h.gone("Still want Hoodie?");
     did("coming back the next day");
@@ -223,17 +240,20 @@ await Promise.all([
     // Post, take, finish, send back, finish again, approve.
     await h.tap("Switch person");
     await asParent(h, "Maya");
-    await h.pick("Opportunities");
-    await h.tap("Post an opportunity");
-    await h.type("What's the opportunity?", "Wash the car");
+    await h.pick("Chores");
+    await h.tap("Post a chore or challenge");
+    await h.type("What's the challenge?", "Wash the car");
     await h.type("Pays", "15");
     await h.tap("Post it for Maya");
     await h.closed();
     await parentDone(h);
     await h.tap("Maya");
-    await h.tab("Earn");
-    await h.tap("Take it: Wash the car");
+    await h.tap("Earn more");
+    await h.see("$9 closer to Drum kit");
+    await h.tap("I'll do it: Wash the car");
     await h.tap("It's done");
+    await h.tap("Send without a photo");
+    await h.closed();
     await h.see("$15 once it's confirmed");
     await h.tap("Switch person");
     await asParent(h, "Maya");
@@ -246,68 +266,70 @@ await Promise.all([
     await h.tab("Earn");
     await h.see("“Just the wheels”");
     await h.tap("It's done");
-    did("doing an opportunity, twice");
+    await h.tap("Send without a photo");
+    await h.closed();
+    did("doing a chore, twice");
 
     await h.tap("Pitch your own idea");
-    await h.type("What's the opportunity?", "Teach Leo to ride");
+    await h.type("What's the challenge?", "Teach Leo to ride");
     await h.type("Pays", "20");
     await h.tap("Send it");
     await h.closed();
     await h.tap("Switch person");
     await asParent(h, "Maya");
-    const before = await h.holding();
-    assert.deepEqual({ spend: before.spend, goals: before.goals }, { spend: 5000 - 1000 - 850, goals: 1000 });
+    assert.deepEqual(await h.holding(), { goals: 1000, fun: 5000 - 1000 - 850, give: 0, vault: 0 });
     await h.tap("Approve $15");
-    await h.see("$15 is in Maya's jars.");
+    await h.see("$15 split up for Maya.");
     await h.tap("Say yes");
     await h.type("You'll pay", "12");
     await h.tap("Post it for $12");
     await h.closed();
-    const paid = await h.holding();
-    assert.equal(sum(paid) - sum(before), 1500, "approving pays exactly $15");
-    assert.ok(paid.spend > before.spend && paid.give > before.give && paid.vault > before.vault, "pay is split across all three jars");
+    assert.deepEqual(await h.holding(), { goals: 1000 + 900, fun: 3150 + 300, give: 150, vault: 150 }, "$15 splits 60/20/10/10");
     did("approving work and answering a pitch");
 
-    // Match: percent comes from the grown-up, money only moves once they approve it.
+    // Goal match: percent comes from the grown-up, money only moves once they approve it.
     await h.pick("Money setup");
-    await h.tap("Change your match");
+    await h.tap("Change goal match");
     await h.pick("50%");
+    await h.tap("Save");
+    await h.closed();
+    // Long-term match: goes in by itself, up to a limit.
+    await h.tap("Change long-term match");
+    await h.pick("100%");
+    await h.type("Up to, in total", "100");
     await h.shot("match-setup");
     await h.tap("Save");
     await h.closed();
     await h.pick("Right now");
-    await h.tap("Add $5 match to Drum kit");
+    await h.tap("Add $9.50 match to Drum kit");
     await h.see("Match added.");
-    assert.equal((await h.holding()).goals, 1500);
+    assert.equal((await h.holding()).goals, 2850);
     await parentDone(h);
     did("matching the goal");
 
-    // Saturday: weekly money arrives and the goal's $5 moves by itself.
+    // Saturday: $20 arrives. $12 is for goals: the Drum kit only needs $11.50, so the rest rolls on to the Scooter.
     await h.later(3 * DAY);
     await asParent(h, "Maya");
-    const payday = await h.holding();
-    assert.equal(payday.goals, 2000);
-    assert.ok(sum(payday) - sum(paid) >= 500 + 2000, "$20 weekly money landed on top of the $5 match");
+    assert.deepEqual(await h.holding(), { goals: 2850 + 1200, fun: 3450 + 400, give: 150 + 200, vault: 150 + 200 + 200 }, "payday, with the Vault's share matched");
     await parentDone(h);
     did("payday");
 
     // Finish the goal, celebrate, and hand it to the grown-up.
     await h.tap("Maya");
-    await h.tab("Goals");
-    await h.tap(/^Drum kit,/);
-    await h.pick(/^Finish it/);
-    await h.tap(/^Move \$/);
+    await h.tap("Claim Drum kit");
     await h.tap("Make it real");
     await h.see("You did it.");
     await h.shot("goal-reached");
     await h.tap("Take a bow");
     await h.closed();
+    await h.see("$89.50 to go"); // The Scooter is on the board now.
+    await h.tab("Goals");
     await h.see("Dreams you made real");
     did("reaching the goal");
 
     // Give, from Home.
     await h.tab("Home");
-    await h.tap(/Give/);
+    await h.tap(/^Give, /);
     await h.pick(/^All \$/);
     await h.tap(/^Give \$/);
     await h.see("Your grown-up will send it on");
@@ -373,6 +395,106 @@ await Promise.all([
     did("backup, erase and restore");
   }),
 
+  story("a gift, a photo, and dipping into the goal", { at: WEDNESDAY }, async (h, did) => {
+    await setUp(h, did);
+    await h.tap("Switch person");
+    await asParent(h, "Maya");
+    await h.tap("Add money");
+    await h.type("How much?", "20");
+    await h.type("Who's it from?", "Grandma");
+    await h.type("A note (optional)", "Do something fun!");
+    await h.tap("Wrap it up");
+    await h.closed();
+    assert.equal(sum(await h.holding()), 0, "a wrapped gift isn't anyone's money yet");
+    await h.pick("Money setup");
+    await h.tap("Change long-term match");
+    await h.pick("100%");
+    await h.type("Up to, in total", "50");
+    await h.tap("Save");
+    await h.closed();
+    await h.pick("Chores");
+    await h.tap("Post a chore or challenge");
+    await h.type("What's the challenge?", "Sweep the porch");
+    await h.type("Pays", "10");
+    await h.pick("Photo needed");
+    await h.tap("Post it for Maya");
+    await h.closed();
+    await parentDone(h);
+    did("wrapping a gift and posting a chore");
+
+    await h.tap("Maya");
+    await h.tap("Open your gift from Grandma");
+    await h.see("“Do something fun!”");
+    await h.tap("Share it out");
+    for (let i = 0; i < 5; i++) await h.tap("More to Vault");
+    await h.shot("gift");
+    await h.tap("Keep $15 for fun");
+    await h.closed();
+    await h.gone("Grandma sent you a gift!");
+    did("opening the gift and saving some");
+
+    await h.tab("Earn");
+    await h.tap("I'll do it: Sweep the porch");
+    await h.tap("Show it's done");
+    await h.see(/Take a photo of Sweep the porch/);
+    assert.equal(await h.page.getByRole("button", { name: "Send without a photo" }).count(), 0);
+    const [chooser] = await Promise.all([h.page.waitForEvent("filechooser"), h.tap("Add a photo")]);
+    await chooser.setFiles("assets/icon.png");
+    await h.page.getByLabel("Your photo").waitFor();
+    await h.shot("show-your-work");
+    await h.tap("Send to my grown-up");
+    await h.closed();
+    const kept = () => h.page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes("/photo/")).length);
+    assert.equal(await kept(), 1);
+    await h.tap("Switch person");
+    await asParent(h, "Maya");
+    await h.page.getByLabel("Maya's photo of Sweep the porch").waitFor();
+    await h.shot("approve-with-photo");
+    await h.tap("Approve $10");
+    await h.see("$10 split up for Maya.");
+    assert.deepEqual(await h.holding(), { goals: 600, fun: 1500 + 200, give: 100, vault: (500 + 100) * 2 });
+    await h.page.waitForFunction(() => !Object.keys(localStorage).some((k) => k.includes("/photo/")));
+    await parentDone(h);
+    did("showing the work with a photo");
+
+    await h.tap("Maya");
+    await h.see("$34 to go");
+    await h.tap("Buy something");
+    await h.type("What is it?", "Movie night");
+    await h.type("How much?", "20");
+    await h.tap("Check it");
+    await h.see("Drum kit moves $3 farther away.");
+    await h.shot("dip");
+    await h.tap("Buy it with $3 from Drum kit");
+    await h.see("Drum kit is $37 away now.");
+    await h.tap("Win it back");
+    await h.closed();
+    await h.see("Out in the world");
+    await h.tap("Switch person");
+    await asParent(h, "Maya");
+    assert.deepEqual(await h.holding(), { goals: 300, fun: 0, give: 100, vault: 1200 });
+    did("dipping into the goal");
+  }),
+
+  story("the board plays what happened, and can be turned off", { moving: true }, async (h, did) => {
+    await h.tap("Look around with a sample family");
+    await h.tap("Jules");
+    await h.page.locator("canvas").waitFor();
+    await h.page.getByRole("status").filter({ hasText: /closer!/ }).waitFor({ timeout: 30_000 });
+    did("watching the first trip");
+    await h.tap("Turn sound off");
+    await h.page.getByRole("button", { name: "Turn sound on" }).waitFor();
+    await h.pick("Regular");
+    await h.see("Saving for");
+    assert.equal(await h.page.locator("canvas").count(), 0);
+    await h.tap("Switch person");
+    await h.tap("Rio"); // Teens start on Regular.
+    await h.see("Saving for");
+    assert.equal(await h.page.locator("canvas").count(), 0);
+    await h.pick("Game");
+    await h.page.locator("canvas").waitFor();
+  }),
+
   story("a forgotten PIN takes a day to clear", { at: WEDNESDAY }, async (h, did) => {
     await setUp(h, did);
     await h.tap("Switch person");
@@ -412,12 +534,20 @@ await Promise.all([
     await h.tap("Look around with a sample family");
     await h.tap("Jules");
     await h.see("Quick spend check");
-    await h.page.waitForFunction(async () => navigator.serviceWorker.controller && (await (await caches.open("smartspenders")).keys()).length > 8);
+    // Not waitForFunction: it takes an async check's promise for a yes.
+    await h.page.evaluate(async () => {
+      const kept = async () => (await (await caches.open("smartspenders")).keys()).some((r) => r.url.includes("/Board-"));
+      for (let i = 0; !(navigator.serviceWorker.controller && (await kept())); i++) {
+        if (i > 80) throw new Error("the board was never kept");
+        await new Promise((r) => setTimeout(r, 100));
+      }
+    });
     did("keeping a copy");
     shop.close();
     await h.page.reload();
+    await h.page.locator("canvas").waitFor();
     await h.tap("Cool hoodie, $60");
-    await h.see(/Moves .* farther away by/);
+    await h.see(/Summer skate camp moves .* farther away/);
   }),
 
   story("small phone, nothing hangs off the side", { width: 320, height: 568 }, async (h, did) => {
@@ -445,7 +575,7 @@ await Promise.all([
     await fits("The family screen");
     for (const kid of ["Ada", "Jules", "Rio"]) {
       await h.tap(`Open ${kid}`);
-      for (const tab of ["Right now", "Opportunities", "Look back", "Money setup"]) {
+      for (const tab of ["Right now", "Chores", "Look back", "Money setup"]) {
         await h.pick(tab);
         await fits(`the grown-up's ${tab} for ${kid}`);
       }
@@ -455,11 +585,11 @@ await Promise.all([
 ]);
 
 function sum(parts) {
-  return parts.spend + parts.give + parts.vault + parts.goals;
+  return parts.goals + parts.fun + parts.give + parts.vault;
 }
 
-await browser.close();
 site.close();
+shop.close();
 if (problems.length) {
   console.error(`\n${[...new Set(problems)].join("\n")}`);
   process.exit(1);

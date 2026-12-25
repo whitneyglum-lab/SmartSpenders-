@@ -12,6 +12,7 @@ import { Button } from "../ui/Button";
 import { Card, Line, Row } from "../ui/Card";
 import { Field, MoneyField } from "../ui/Field";
 import { Section } from "../ui/Page";
+import { KeptPhoto } from "../ui/Photo";
 import { Sheet } from "../ui/Sheet";
 import { Txt } from "../ui/Txt";
 
@@ -22,7 +23,7 @@ export function Inbox({ kids }: { kids: Kid[] }) {
     <Section title={total ? `Needs you (${total})` : "Needs you"}>
       {total === 0 && (
         <Card>
-          <Txt tone="muted">All caught up. Finished opportunities, pitches, matches and gifts to send show up here.</Txt>
+          <Txt tone="muted">All caught up. Finished chores and challenges, pitches, matches and gifts to send show up here.</Txt>
         </Card>
       )}
       {kids.map((kid) => (
@@ -48,14 +49,16 @@ function Item({ item }: { item: InboxItem }) {
   const when = ago(item.at, now);
 
   let line: { emoji: string; title: string; detail: string; right?: React.ReactNode };
+  let photo: React.ReactNode = null;
   let buttons: React.ReactNode = null;
   switch (item.type) {
     case "finished": {
       const { opp } = item;
       line = { emoji: opp.emoji, title: `${kid.name} finished ${opp.title}`, detail: `${fmt(opp.payout)}${opp.source === "world" ? " earned from someone else" : ""}, ${when}` };
+      photo = opp.photoId && <KeptPhoto id={opp.photoId} label={`${kid.name}'s photo of ${opp.title}`} />;
       buttons = (
         <>
-          <Button small style={{ flex: 1 }} label={`Approve ${fmt(opp.payout)}`} onPress={() => done(act(approveOpportunity, { id: opp.id }), `${fmt(opp.payout)} is in ${kid.name}'s jars.`)} />
+          <Button small style={{ flex: 1 }} label={`Approve ${fmt(opp.payout)}`} onPress={() => done(act(approveOpportunity, { id: opp.id }), `${fmt(opp.payout)} split up for ${kid.name}.`)} />
           <Button small kind="secondary" label="Not quite yet" onPress={() => setAsk({ type: "back", opp })} />
         </>
       );
@@ -94,7 +97,7 @@ function Item({ item }: { item: InboxItem }) {
       line = {
         emoji: h.emoji,
         title: gift ? `Send ${fmt(h.amount)} to ${h.label}` : `${kid.name} reached ${h.label}!`,
-        detail: gift ? `From ${kid.name}'s Give jar, ${when}` : `${fmt(h.amount)} saved. Go make it real together.`,
+        detail: gift ? `From ${kid.name}'s Give money, ${when}` : `${fmt(h.amount)} saved. Go make it real together.`,
         right: <Button small label={gift ? "I sent it" : "We did it"} onPress={() => done(act(settleHandoff, { id: h.id }), `${kid.name} will see it.`)} />,
       };
     }
@@ -103,6 +106,7 @@ function Item({ item }: { item: InboxItem }) {
   return (
     <Card style={{ gap: 12 }}>
       <Line {...line} />
+      {photo}
       {buttons && <Row>{buttons}</Row>}
       <Sheet open={!!ask} onClose={() => setAsk(null)} title={ask?.opp.title ?? ""}>
         {ask && <Answer ask={ask} onClose={() => setAsk(null)} />}

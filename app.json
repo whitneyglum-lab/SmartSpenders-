@@ -30,6 +30,16 @@
     },
     "experiments": {
       "baseUrl": "/SmartSpenders-"
-    }
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "So kids can add a photo of a finished chore for their grown-up to see.",
+          "cameraPermission": "So kids can take a photo of a finished chore for their grown-up to see.",
+          "microphonePermission": false
+        }
+      ]
+    ]
   }
 }

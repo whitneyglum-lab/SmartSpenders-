@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { fmt, fmtShort, parseMoney, splitCents } from "../money";
+import { fmt, fmtShort, parseMoney, perDollar, splitCents } from "../money";
 
 describe("fmt", () => {
   test("hides cents on whole dollars and shows both digits otherwise", () => {
@@ -41,14 +41,17 @@ describe("parseMoney", () => {
 
 describe("splitCents", () => {
   test("splits by percent", () =>
-    expect(splitCents(1000, { spend: 60, give: 10, vault: 30 })).toEqual({ spend: 600, give: 100, vault: 300 }));
+    expect(splitCents(1000, { goal: 60, spend: 20, give: 10, vault: 10 })).toEqual({ goal: 600, spend: 200, give: 100, vault: 100 }));
 
   test("never creates or loses a cent", () => {
-    const split = { spend: 50, give: 5, vault: 45 };
+    const split = { goal: 33, spend: 20, give: 5, vault: 42 };
     for (let cents = 0; cents <= 300; cents++) {
       const s = splitCents(cents, split);
-      expect(s.spend + s.give + s.vault).toBe(cents);
-      expect(Math.min(s.spend, s.give, s.vault)).toBeGreaterThanOrEqual(0);
+      expect(s.goal + s.spend + s.give + s.vault).toBe(cents);
+      expect(Math.min(s.goal, s.spend, s.give, s.vault)).toBeGreaterThanOrEqual(0);
     }
   });
 });
+
+test("a match reads as cents until it's a whole dollar or more", () =>
+  expect([25, 100, 150, 200].map(perDollar)).toEqual(["25¢", "$1", "$1.50", "$2"]));

@@ -5,8 +5,8 @@ import { DREAM_PICKS, TEMPTATIONS } from "../content/kid";
 import { feedVault } from "../domain/bank";
 import { futureValue, growthSeries } from "../domain/growth";
 import { balances } from "../domain/ledger";
-import { fmt, fmtShort } from "../domain/money";
-import { tierFor, vaultWeekly } from "../domain/selectors";
+import { fmt, fmtShort, perDollar } from "../domain/money";
+import { tierFor, vaultGrown, vaultMatched, vaultWeekly } from "../domain/selectors";
 import { ageNow } from "../domain/time";
 import type { Cents, Dream, Kid } from "../domain/types";
 import { useKid } from "../state/AppState";
@@ -18,8 +18,10 @@ import { GoalArt } from "../ui/GoalArt";
 import { GrowthChart } from "../ui/GrowthChart";
 import { buzz } from "../ui/haptics";
 import { Page } from "../ui/Page";
+import { ProgressBar } from "../ui/ProgressBar";
 import { Sheet } from "../ui/Sheet";
 import { Txt } from "../ui/Txt";
+import { Challenges, GuessGame } from "./VaultPlay";
 
 const HERO: [string, string] = ["#2B2358", "#12101F"];
 const PALE = { color: "#D6D0F2" };
@@ -33,8 +35,7 @@ export function Vault() {
   const horizon = byTier(t, { littles: 5, tweens: 20, teens: 40 });
   const toDream = kid.dream && kid.dream.age > age ? Math.min(horizon, kid.dream.age - age) : byTier(t, { littles: 2, tweens: 10, teens: 20 });
   const [years, setYears] = useState(toDream);
-  const [peek, setPeek] = useState(false);
-  const [sheet, setSheet] = useState<"feed" | "dream" | null>(null);
+  const [dreaming, setDreaming] = useState(false);
 
   const { vault } = balances(kid);
   const weekly = vaultWeekly(kid, now);
@@ -47,10 +48,12 @@ export function Vault() {
       title="The Vault"
       intro={byTier(t, {
         littles: "Your magic money tree. Watch it grow!",
-        tweens: "Hidden money that quietly turns into bigger money.",
-        teens: "Untouched and compounding. Drag through the years to meet Future You's balance.",
+        tweens: "Money you leave alone, quietly turning into more money.",
+        teens: "Left alone and compounding. Drag through the years to meet Future You's balance.",
       })}
     >
+      <Today />
+
       <LinearGradient colors={HERO} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 22, borderRadius: t.radius, gap: 2 }}>
         {little ? (
           <View style={{ alignItems: "center", gap: 8 }}>
@@ -103,31 +106,16 @@ export function Vault() {
         </Txt>
       </Card>
 
-      <Button icon="plus" label="Feed the Vault" onPress={() => setSheet("feed")} />
+      <GuessGame />
+      <Challenges />
 
       <Card style={{ gap: 12 }}>
         <Txt size="heading">Future You's dream</Txt>
         {kid.dream ? (
-          <Line emoji={kid.dream.emoji} title={kid.dream.title} detail={kid.dream.age > age ? `At age ${kid.dream.age}, ${kid.dream.age - age} ${kid.dream.age - age === 1 ? "year" : "years"} from now` : "It's time. Ask your grown-up to open the Vault."} right={<Button small kind="quiet" label="Change" accessibilityLabel="Change dream" onPress={() => setSheet("dream")} />} />
+          <Line emoji={kid.dream.emoji} title={kid.dream.title} detail={kid.dream.age > age ? `At age ${kid.dream.age}, ${kid.dream.age - age} ${kid.dream.age - age === 1 ? "year" : "years"} from now` : "It's time. Ask your grown-up to open the Vault."} right={<Button small kind="quiet" label="Change" accessibilityLabel="Change dream" onPress={() => setDreaming(true)} />} />
         ) : (
-          <Button kind="secondary" label="Pick a big dream" onPress={() => setSheet("dream")} />
+          <Button kind="secondary" label="Pick a big dream" onPress={() => setDreaming(true)} />
         )}
-      </Card>
-
-      <Card style={{ gap: 10 }}>
-        <Row style={{ justifyContent: "space-between" }}>
-          <Txt bold style={{ flex: 1 }}>
-            {peek ? `Today's Vault: ${fmt(vault)}` : "Today's number is hidden on purpose"}
-          </Txt>
-          <Button small kind="quiet" label={peek ? "Hide" : "Peek"} onPress={() => setPeek(!peek)} />
-        </Row>
-        <Txt size="small" tone="muted">
-          {byTier(t, {
-            littles: "If you see the number, you might want to spend it. Hidden, it can grow.",
-            tweens: "Out of sight, out of temptation. The future is the part that matters.",
-            teens: "See a balance, spend a balance. Hidden by default so compounding can do its quiet thing.",
-          })}
-        </Txt>
       </Card>
 
       {!little && (
@@ -149,36 +137,94 @@ export function Vault() {
 
       <Card style={{ gap: 8 }}>
         <Txt size="heading">How it works</Txt>
-        <Txt>{kid.split.vault}¢ of every dollar you get lands here by itself.</Txt>
-        <Txt>Your grown-up grows it {kid.vaultRate}% a year, a little every payday.</Txt>
-        {t.tier === "teens" && <Txt>Real index funds have averaged about 7% a year after inflation over the long run. Some years go down, which is why time matters so much.</Txt>}
+        <Txt>{kid.split.vault > 0 ? `${kid.split.vault}¢ of every dollar you earn lands here by itself.` : "You add to it whenever you like."}</Txt>
+        <Txt>It works like a savings account that pays you well: leave money here and it grows {kid.vaultRate}% a year, a little every payday. Then the growth grows too.</Txt>
+        <Txt>For now your grown-up is the bank. They keep the real money safe and pay the growth.</Txt>
+        {t.tier === "teens" && <Txt>A real bank version of this is called a high-yield savings account. Its rate moves up and down. Index funds have averaged about 7% a year after inflation over the long run, but some years they drop, which is why time matters so much.</Txt>}
         <Txt>When your dream arrives, you and your grown-up open it together.</Txt>
       </Card>
 
-      <Sheet open={sheet === "feed"} onClose={() => setSheet(null)} title="Feed the Vault">
-        {sheet === "feed" && <Feed onClose={() => setSheet(null)} years={toDream} />}
-      </Sheet>
-      <Sheet open={sheet === "dream"} onClose={() => setSheet(null)} title="Your big dream">
-        {sheet === "dream" && <DreamForm onClose={() => setSheet(null)} />}
+      <Sheet open={dreaming} onClose={() => setDreaming(false)} title="Your big dream">
+        {dreaming && <DreamForm onClose={() => setDreaming(false)} />}
       </Sheet>
     </Page>
   );
 }
 
-function Feed({ onClose, years }: { onClose: () => void; years: number }) {
+/** What's there now, and where it came from. */
+function Today() {
+  const t = useTheme();
+  const { kid } = useKid();
+  const [feeding, setFeeding] = useState(false);
+  const { vault } = balances(kid);
+  const grown = vaultGrown(kid);
+  const matched = vaultMatched(kid);
+  const { percent, cap } = kid.vaultMatch;
+  const parts = [
+    { label: "You put in", value: vault - grown - matched },
+    ...(percent > 0 || matched > 0 ? [{ label: "Matched", value: matched }] : []),
+    { label: "Grew by itself", value: grown },
+  ];
+  return (
+    <Card style={{ gap: 14 }}>
+      <Row style={{ justifyContent: "space-between" }}>
+        <View style={{ flex: 1 }}>
+          <Txt size="small" tone="muted">
+            In your Vault today
+          </Txt>
+          <Txt size="hero">{fmt(vault)}</Txt>
+        </View>
+        <Button small icon="plus" label="Add" accessibilityLabel="Feed the Vault" onPress={() => setFeeding(true)} />
+      </Row>
+      <Row style={{ alignItems: "flex-start" }}>
+        {parts.map((p) => (
+          <View key={p.label} style={{ flex: 1 }}>
+            <Txt size="small" tone="muted">
+              {p.label}
+            </Txt>
+            <Txt bold>{fmt(p.value)}</Txt>
+          </View>
+        ))}
+      </Row>
+      {percent > 0 && (
+        <View style={{ gap: 10, padding: 14, borderRadius: Math.min(t.radius, 20), backgroundColor: t.positiveSoft }}>
+          <Row>
+            <Txt style={{ fontSize: 24, lineHeight: 32 }}>🤝</Txt>
+            <Txt style={{ flex: 1 }}>
+              {matched >= cap ? `You filled the whole match. That's ${fmt(cap)} of extra money!` : `For every $1 you save here, your grown-up adds ${perDollar(percent)}, up to ${fmt(cap)}.`}
+            </Txt>
+          </Row>
+          <ProgressBar value={matched / cap} label={`Matched ${fmt(matched)} of ${fmt(cap)}`} />
+          <Txt size="small" bold>
+            Matched {fmt(matched)} of {fmt(cap)}
+          </Txt>
+        </View>
+      )}
+      <Sheet open={feeding} onClose={() => setFeeding(false)} title="Feed the Vault">
+        {feeding && <Feed onClose={() => setFeeding(false)} />}
+      </Sheet>
+    </Card>
+  );
+}
+
+function Feed({ onClose }: { onClose: () => void }) {
   const { kid, now, act } = useKid();
   const [amount, setAmount] = useState<Cents | null>(null);
   const { spend } = balances(kid);
+  const age = ageNow(kid, now);
+  const by = kid.dream && kid.dream.age > age ? kid.dream.age : age + 10;
+  const { percent, cap } = kid.vaultMatch;
+  const match = Math.min(Math.max(0, cap - vaultMatched(kid)), Math.round(((amount ?? 0) * percent) / 100));
   const quick = [100, 200, 500, 1000, 2000, 5000].filter((c) => c <= spend).slice(-4);
-  if (spend === 0) return <Txt>Nothing in Spend right now. The next payday feeds the Vault by itself.</Txt>;
+  if (spend === 0) return <Txt>No Fun money right now. The next payday feeds the Vault by itself.</Txt>;
   return (
     <>
-      <Txt tone="muted">{fmt(spend)} in Spend. Once it's in the Vault, it stays until your dream arrives.</Txt>
+      <Txt tone="muted">You have {fmt(spend)} of Fun money. Once it's in the Vault, it stays until your dream arrives.</Txt>
       <MoneyField
         label="How much?"
         value={amount}
         onChange={setAmount}
-        hint={amount ? `Could be ${fmtShort(futureValue(amount, years, kid.vaultRate))} by the time you're ${ageNow(kid, now) + years}.` : undefined}
+        hint={amount ? `${match ? `Your grown-up adds ${fmt(match)}. ` : ""}Together it could be ${fmtShort(futureValue(amount + match, by - age, kid.vaultRate))} by the time you're ${by}.` : undefined}
       />
       {quick.length > 0 && <Chips options={quick.map((c) => ({ value: c, label: fmt(c) }))} value={amount} onChange={setAmount} />}
       <Button

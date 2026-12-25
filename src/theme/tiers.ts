@@ -1,5 +1,5 @@
 import type { TierId } from "../domain/selectors";
-import type { Bucket } from "../domain/types";
+import type { Share } from "../domain/types";
 import { inkFor, mix, readable } from "./color";
 import { SKINS, type SkinId } from "./skins";
 
@@ -32,16 +32,16 @@ export type Theme = {
   warning: string;
   warningSoft: string;
 
-  /** Spend, Give and Vault keep one color each, whatever the skin. */
-  buckets: Record<Bucket, string>;
+  /** Goal, Fun, Give and Vault keep one color each, whatever the skin. */
+  buckets: Record<Share, string>;
 
   radius: number;
   buttonRadius: number;
   fonts: Fonts;
 };
 
-const LIGHT_BUCKETS = { spend: "#E0602A", give: "#0E9A8A", vault: "#6A4BD8" };
-const DARK_BUCKETS = { spend: "#E9743C", give: "#1FA37A", vault: "#8B74F0" };
+const LIGHT_BUCKETS = { goal: "#2F6FDE", spend: "#E0602A", give: "#0E9A8A", vault: "#6A4BD8" };
+const DARK_BUCKETS = { goal: "#4C8DF5", spend: "#E9743C", give: "#1FA37A", vault: "#8B74F0" };
 
 type Base = Pick<
   Theme,

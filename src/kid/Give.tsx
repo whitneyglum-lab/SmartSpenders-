@@ -47,7 +47,7 @@ function Give() {
         </Card>
       ) : give === 0 ? (
         <Card>
-          <Txt>Your Give jar is empty for now. A slice of every payday and everything you earn lands here.</Txt>
+          <Txt>Nothing to give just yet. A part of every payday and everything you earn lands here.</Txt>
         </Card>
       ) : (
         <>

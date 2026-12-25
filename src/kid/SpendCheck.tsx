@@ -7,14 +7,16 @@ import { boostGoal, type GoalInput } from "../domain/goals";
 import { futureValue } from "../domain/growth";
 import { balances } from "../domain/ledger";
 import { fmt, fmtShort } from "../domain/money";
-import { closestGoal, delayFor, goalSaved, tierFor } from "../domain/selectors";
+import { spaceSize } from "../domain/board";
+import { costOf, goalRoom, mainGoal, tierFor, viewFor } from "../domain/selectors";
 import { buy, skipIt, sleepOnIt } from "../domain/spending";
 import { ageNow } from "../domain/time";
-import type { Cents, PurchaseKind, Temptation } from "../domain/types";
+import type { Cents, Goal, Kid, PurchaseKind, Temptation } from "../domain/types";
 import { useKid } from "../state/AppState";
 import { byTier, useTheme } from "../theme/ThemeContext";
 import { Button } from "../ui/Button";
 import { Card, Row } from "../ui/Card";
+import { Confetti } from "../ui/Confetti";
 import { Chips, EmojiPicker, Field, MoneyField } from "../ui/Field";
 import { buzz } from "../ui/haptics";
 import { Sheet } from "../ui/Sheet";
@@ -37,9 +39,9 @@ export function SpendCheckCard({ onStart }: { onStart: (s: SpendCheckStart) => v
         <Txt size="heading">{byTier(t, { littles: "Thinking of buying?", tweens: "Quick spend check", teens: "Pause and check" })}</Txt>
         <Txt tone="muted" size="small">
           {byTier(t, {
-            littles: "Tap a thing. See what it really costs.",
-            tweens: "See what it costs you in goal time before you decide.",
-            teens: "Thirty seconds of pause makes for different decisions.",
+            littles: "Tap a thing. See if your fun money covers it.",
+            tweens: "See if Fun covers it, or if it would move your goal.",
+            teens: "See if Fun covers it, and what it costs you if it doesn't.",
           })}
         </Txt>
       </View>
@@ -71,15 +73,17 @@ export function SpendCheckCard({ onStart }: { onStart: (s: SpendCheckStart) => v
 
 type Step = "what" | "check" | "skipped" | "waiting" | "bought";
 
-export function SpendCheckSheet({ start, onClose, onMakeGoal }: { start: SpendCheckStart | null; onClose: () => void; onMakeGoal: (g: Partial<GoalInput>) => void }) {
+type Props = { onClose: () => void; onMakeGoal: (g: Partial<GoalInput>) => void; onEarn: () => void };
+
+export function SpendCheckSheet({ start, ...rest }: Props & { start: SpendCheckStart | null }) {
   return (
-    <Sheet open={!!start} onClose={onClose} title={start?.waitId ? "Still want it?" : "Spend check"}>
-      {start && <Flow start={start} onClose={onClose} onMakeGoal={onMakeGoal} />}
+    <Sheet open={!!start} onClose={rest.onClose} title={start?.waitId ? "Still want it?" : "Spend check"}>
+      {start && <Flow start={start} {...rest} />}
     </Sheet>
   );
 }
 
-function Flow({ start, onClose, onMakeGoal }: { start: SpendCheckStart; onClose: () => void; onMakeGoal: (g: Partial<GoalInput>) => void }) {
+function Flow({ start, onClose, onMakeGoal, onEarn }: Props & { start: SpendCheckStart }) {
   const { act } = useKid();
   const [step, setStep] = useState<Step>(start.item ? "check" : "what");
   const [item, setItem] = useState<Temptation>(start.item ?? { title: "", emoji: "🛍️", price: 0, kind: "treat" });
@@ -110,7 +114,17 @@ function Flow({ start, onClose, onMakeGoal }: { start: SpendCheckStart; onClose:
       />
     );
   if (step === "skipped") return <Skipped price={item.price} onClose={onClose} />;
-  return <Done bought={step === "bought"} title={item.title} onClose={onClose} />;
+  if (step === "waiting") return <Waiting title={item.title} onClose={onClose} />;
+  return (
+    <Bought
+      title={item.title}
+      onClose={onClose}
+      onEarn={() => {
+        onClose();
+        onEarn();
+      }}
+    />
+  );
 }
 
 function What({ item, onChange, onCheck, onBought }: { item: Temptation; onChange: (i: Temptation) => void; onCheck: () => void; onBought: () => void }) {
@@ -129,14 +143,23 @@ function What({ item, onChange, onCheck, onBought }: { item: Temptation; onChang
   );
 }
 
+/** What using some goal money does. Little ones on the board count steps, everyone else counts dollars. */
+function moved(kid: Kid, goal: Goal, cents: Cents, now: number): string {
+  const exact = cents / spaceSize(goal.target);
+  const spaces = Math.round(exact);
+  const inSteps = tierFor(ageNow(kid, now)) === "littles" && viewFor(kid, now) === "game" && spaces > 0;
+  return inSteps ? `You'd walk back ${exact === spaces ? "" : "about "}${spaces} ${spaces === 1 ? "step" : "steps"}.` : `${goal.title} moves ${fmt(cents)} farther away.`;
+}
+
 function Check(p: { item: Temptation; slept: boolean; onEdit: () => void; onSkip: () => void; onSleep: () => void; onBuy: () => void; onMakeGoal: () => void }) {
   const t = useTheme();
   const { kid, now } = useKid();
   const { price } = p.item;
   const age = ageNow(kid, now);
   const { spend } = balances(kid);
-  const delay = delayFor(kid, price);
-  const enough = spend >= price;
+  const cost = costOf(kid, price);
+  const goal = cost.from;
+  const covered = price <= cost.fun;
   const dream = kid.dream && kid.dream.age > age ? kid.dream : null;
   return (
     <>
@@ -145,31 +168,49 @@ function Check(p: { item: Temptation; slept: boolean; onEdit: () => void; onSkip
         <View style={{ flex: 1 }}>
           <Txt size="heading">{p.item.title}</Txt>
           <Txt tone="muted">
-            {fmt(price)} of your {fmt(spend)}
+            {fmt(price)}. You have {fmt(spend)} of Fun money.
           </Txt>
         </View>
         <Button small kind="quiet" label="Change" onPress={p.onEdit} />
       </Row>
 
-      <View style={{ gap: 10 }}>
-        {delay && <Cost emoji={delay.goal.emoji} label={`Moves ${delay.goal.title} farther away by`} value={`${delay.days} ${delay.days === 1 ? "day" : "days"}`} tone="warning" />}
-        {dream && t.tier !== "littles" && <Cost emoji={dream.emoji} label={`In the Vault until you're ${dream.age}, it could become`} value={fmtShort(futureValue(price, dream.age - age, kid.vaultRate))} tone="accent" />}
-        {t.tier === "teens" && <Cost emoji="📈" label="Left alone until you're 65" value={fmtShort(futureValue(price, 65 - age, kid.vaultRate))} tone="accent" />}
-        {!delay && !dream && <Cost emoji="🛍️" label="What's left in Spend after" value={fmt(Math.max(0, spend - price))} tone="accent" />}
-      </View>
+      {covered && (
+        <View style={{ gap: 4, padding: 16, borderRadius: t.radius, backgroundColor: t.positiveSoft }}>
+          <Txt size="heading">Your Fun money covers it.</Txt>
+          <Txt>
+            {goal ? `${goal.title} stays right where it is. ` : ""}You'd have {fmt(spend - price)} of Fun left.
+          </Txt>
+        </View>
+      )}
 
-      {!enough && (
+      {!covered && cost.short === 0 && goal && (
+        <View style={{ gap: 10 }}>
+          <View style={{ gap: 4, padding: 16, borderRadius: t.radius, backgroundColor: t.warningSoft }}>
+            <Txt size="heading">{moved(kid, goal, cost.goal, now)}</Txt>
+            <Txt>
+              {cost.fun > 0 ? `Fun covers ${fmt(cost.fun)}. The other ${fmt(cost.goal)}` : `You're out of Fun money, so all ${fmt(cost.goal)}`} would come out of your goal.
+            </Txt>
+          </View>
+          <Cost emoji={goal.emoji} label={`${goal.title}, still to go`} value={`${fmt(goalRoom(kid, goal))} → ${fmt(goalRoom(kid, goal) + cost.goal)}`} tone="warning" />
+          {dream && t.tier !== "littles" && <Cost emoji={dream.emoji} label={`In the Vault until you're ${dream.age}, ${fmt(price)} could become`} value={fmtShort(futureValue(price, dream.age - age, kid.vaultRate))} tone="accent" />}
+          {t.tier === "teens" && <Cost emoji="📈" label="Left alone until you're 65" value={fmtShort(futureValue(price, 65 - age, kid.vaultRate))} tone="accent" />}
+        </View>
+      )}
+
+      {cost.short > 0 && (
         <Card>
           <Txt>
-            You're {fmt(price - spend)} short right now. If you really want it, make it a goal and watch it get closer.
+            You're {fmt(cost.short)} short right now{cost.goal > 0 ? `, even with everything you've saved for ${goal!.title}` : ""}. If you really want it, make it a goal and watch it get closer.
           </Txt>
         </Card>
       )}
 
       <View style={{ gap: 10 }}>
-        <Button label={`Skip it, keep ${fmt(price)}`} onPress={p.onSkip} />
-        {!p.slept && <Button kind="secondary" label="Sleep on it" onPress={p.onSleep} />}
-        {enough ? <Button kind="quiet" label={p.slept ? "Yes, I still want it" : "Buy it"} onPress={p.onBuy} /> : <Button kind="quiet" label="Make it a goal" onPress={p.onMakeGoal} />}
+        {covered && <Button label={p.slept ? "Yes, I still want it" : "Buy it and enjoy it"} onPress={p.onBuy} />}
+        {cost.short > 0 && <Button label="Make it a goal" onPress={p.onMakeGoal} />}
+        <Button kind={covered || cost.short > 0 ? "secondary" : "primary"} label={`Skip it, keep ${fmt(price)}`} onPress={p.onSkip} />
+        {!p.slept && <Button kind={covered ? "quiet" : "secondary"} label={covered ? "Sleep on it" : "Wait for more Fun money"} onPress={p.onSleep} />}
+        {!covered && cost.short === 0 && goal && <Button kind="quiet" label={`Buy it with ${fmt(cost.goal)} from ${goal.title}`} onPress={p.onBuy} />}
       </View>
     </>
   );
@@ -193,8 +234,8 @@ function Skipped({ price, onClose }: { price: Cents; onClose: () => void }) {
   const { kid, act } = useKid();
   const [before] = useState(kid);
   const { spend } = balances(before);
-  const goal = closestGoal(before);
-  const toGoal = goal ? Math.min(price, spend, goal.target - goalSaved(before, goal.id)) : 0;
+  const goal = mainGoal(before);
+  const toGoal = goal ? Math.min(price, spend, goalRoom(before, goal)) : 0;
   const toVault = Math.min(price, spend);
   return (
     <>
@@ -211,27 +252,57 @@ function Skipped({ price, onClose }: { price: Cents; onClose: () => void }) {
       <View style={{ gap: 10 }}>
         {goal && toGoal > 0 && <Button label={`Move ${fmt(toGoal)} to ${goal.title}`} onPress={() => act(boostGoal, { goalId: goal.id, amount: toGoal }) && onClose()} />}
         {toVault > 0 && <Button kind="secondary" label={`Feed the Vault ${fmt(toVault)}`} onPress={() => act(feedVault, { amount: toVault }) && onClose()} />}
-        <Button kind={toVault > 0 ? "quiet" : "primary"} label={toVault > 0 ? "Leave it in Spend" : "Done"} onPress={onClose} />
+        <Button kind={toVault > 0 ? "quiet" : "primary"} label={toVault > 0 ? "Leave it in Fun" : "Done"} onPress={onClose} />
       </View>
     </>
   );
 }
 
-function Done({ bought, title, onClose }: { bought: boolean; title: string; onClose: () => void }) {
-  const t = useTheme();
-  const days = t.tier === "littles" ? "a few days" : "a week";
+function Waiting({ title, onClose }: { title: string; onClose: () => void }) {
   return (
     <>
       <Card style={{ gap: 10 }}>
-        <Txt style={{ fontSize: 34, lineHeight: 44 }}>{bought ? "👀" : "🌙"}</Txt>
-        <Txt size="heading">{bought ? "You bought it on purpose." : "Good call. It'll keep."}</Txt>
-        <Txt tone="muted">
-          {bought
-            ? `That's the whole point of Spend money. In ${days} we'll ask how ${title} actually feels.`
-            : `Tomorrow we'll ask if you still want ${title}. Lots of wants are gone by morning.`}
-        </Txt>
+        <Txt style={{ fontSize: 34, lineHeight: 44 }}>🌙</Txt>
+        <Txt size="heading">Good call. It'll keep.</Txt>
+        <Txt tone="muted">Tomorrow we'll ask if you still want {title}. Lots of wants are gone by morning.</Txt>
       </Card>
       <Button label="Done" onPress={onClose} />
+    </>
+  );
+}
+
+function Bought({ title, onClose, onEarn }: { title: string; onClose: () => void; onEarn: () => void }) {
+  const t = useTheme();
+  const { kid } = useKid();
+  const took = kid.purchases[0]?.fromGoal;
+  const goal = took && kid.goals.find((g) => g.id === took.goalId);
+  const later = `In ${t.tier === "littles" ? "a few days" : "a week"} we'll ask how ${title} actually feels.`;
+  if (!took || !goal) {
+    return (
+      <>
+        <Confetti />
+        <Card style={{ gap: 10 }}>
+          <Txt style={{ fontSize: 34, lineHeight: 44 }}>🎈</Txt>
+          <Txt size="heading">Enjoy it!</Txt>
+          <Txt tone="muted">That's what Fun money is for. {later}</Txt>
+        </Card>
+        <Button label="Done" onPress={onClose} />
+      </>
+    );
+  }
+  return (
+    <>
+      <Card style={{ gap: 10 }}>
+        <Txt style={{ fontSize: 34, lineHeight: 44 }}>{goal.emoji}</Txt>
+        <Txt size="heading">
+          {goal.title} is {fmt(goalRoom(kid, goal))} away now.
+        </Txt>
+        <Txt tone="muted">
+          It gave you {fmt(took.amount)} for {title}. Challenges can win that back. {later}
+        </Txt>
+      </Card>
+      <Button label="Win it back" onPress={onEarn} />
+      <Button kind="secondary" label="Done" onPress={onClose} />
     </>
   );
 }

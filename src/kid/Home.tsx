@@ -2,13 +2,15 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { MONEY_IS_FOR } from "../content/kid";
+import { BoardCard } from "../board/BoardCard";
 import { dismissNews } from "../domain/bank";
+import { setView } from "../domain/kid";
 import { projectVault } from "../domain/growth";
 import { balances } from "../domain/ledger";
 import { fmt, fmtShort } from "../domain/money";
-import { closestGoal, dueReflections, goalSaved, readyWaits, vaultWeekly, weeklyIncome, weekStreak, weeksToGo } from "../domain/selectors";
-import { ageNow, daysBetween, spell } from "../domain/time";
-import type { Kid } from "../domain/types";
+import { dueReflections, goalRoom, goalSaved, mainGoal, readyWaits, vaultWeekly, viewFor, weeklyIncome, weekStreak } from "../domain/selectors";
+import { ageNow, daysBetween } from "../domain/time";
+import type { Gift, Goal, Kid, View as HomeView } from "../domain/types";
 import { useKid } from "../state/AppState";
 import { byTier, useTheme } from "../theme/ThemeContext";
 import { Button, IconButton } from "../ui/Button";
@@ -21,6 +23,8 @@ import { ProgressBar } from "../ui/ProgressBar";
 import { Sheet } from "../ui/Sheet";
 import { Txt } from "../ui/Txt";
 import type { KidNav } from "./KidApp";
+import { GiftCards, GiftSheet } from "./Gifts";
+import { ToGo } from "./Goals";
 import { SpendCheckCard } from "./SpendCheck";
 
 /** What the Vault is heading for: the kid's dream age, or five years out. */
@@ -31,22 +35,53 @@ export function vaultOutlook(kid: Kid, now: number) {
   return { age: age + years, years, amount };
 }
 
-export function Home({ nav }: { nav: KidNav }) {
+/** `covered` means a sheet from another part of the app is open on top. */
+export function Home({ nav, covered }: { nav: KidNav; covered: boolean }) {
   const t = useTheme();
   const { kid, now, act } = useKid();
   const [story, setStory] = useState(false);
-  const goal = closestGoal(kid);
+  const [gift, setGift] = useState<Gift | null>(null);
+  const goal = mainGoal(kid);
   const waits = readyWaits(kid, now);
   const due = dueReflections(kid, now);
+  const game = viewFor(kid, now) === "game";
+  const plain = (
+    <>
+      {t.tier === "littles" ? <JarShelf nav={nav} onStory={() => setStory(true)} /> : <MoneyHero nav={nav} onStory={() => setStory(true)} />}
+      {goal && <GoalCard goal={goal} onOpen={() => nav.openGoal(goal.id)} />}
+    </>
+  );
 
   return (
     <Page>
-      <View>
-        <Txt tone="muted">
+      <Row>
+        <Txt tone="muted" style={{ flex: 1 }}>
           {greeting(now)}, {kid.name}
         </Txt>
-        <Txt size="title">{t.tagline}</Txt>
-      </View>
+        <ViewSwitch value={game ? "game" : "regular"} onChange={(view) => act(setView, { view })} />
+      </Row>
+      {!game && <Txt size="title">{t.tagline}</Txt>}
+
+      <GiftCards onOpen={setGift} />
+
+      {game && goal ? (
+        <BoardCard
+          goal={goal}
+          hold={covered || story || !!gift}
+          onDoor={(door) => (door === "goal" ? nav.openGoal(goal.id) : door === "vault" ? nav.go("vault") : door === "give" ? nav.give() : nav.spendCheck({}))}
+          fallback={plain}
+        />
+      ) : (
+        plain
+      )}
+      {game && goal && <GameButtons nav={nav} goal={goal} onStory={() => setStory(true)} />}
+
+      {!goal && (
+        <Card style={{ gap: 12 }}>
+          <Line emoji="🎯" title="What are you dreaming about?" detail={game ? "Pick something to save for, and it becomes your game board." : "Pick something to save for and watch it grow."} />
+          <Button label="Start a goal" icon="plus" onPress={() => nav.newGoal()} />
+        </Card>
+      )}
 
       {kid.news.slice(0, 3).map((n) => (
         <Row key={n.id} style={{ alignItems: "flex-start", padding: 14, paddingRight: 6, borderRadius: t.radius, backgroundColor: t.accentSoft }}>
@@ -58,8 +93,6 @@ export function Home({ nav }: { nav: KidNav }) {
           <IconButton icon="close" label={`Dismiss: ${n.title}`} color={t.accentText} onPress={() => act(dismissNews, { id: n.id })} />
         </Row>
       ))}
-
-      {t.tier === "littles" ? <JarShelf nav={nav} onStory={() => setStory(true)} /> : <MoneyHero nav={nav} onStory={() => setStory(true)} />}
 
       {waits.map((w) => (
         <Card key={w.id} style={{ gap: 12 }}>
@@ -79,32 +112,6 @@ export function Home({ nav }: { nav: KidNav }) {
         </Card>
       )}
 
-      {goal ? (
-        <Card onPress={() => nav.openGoal(goal.id)} label={`Open ${goal.title}`} style={{ gap: 14 }}>
-          <Row gap={16}>
-            <GoalArt visual={goal.visual} progress={goalSaved(kid, goal.id) / goal.target} size={104} />
-            <View style={{ flex: 1, gap: 4 }}>
-              <Txt size="small" tone="muted">
-                Closest dream
-              </Txt>
-              <Txt size="heading">
-                {goal.emoji} {goal.title}
-              </Txt>
-              <Txt tone="muted">
-                {fmt(goalSaved(kid, goal.id))} of {fmt(goal.target)}
-              </Txt>
-              <TimeLeft weeks={weeksToGo(kid, goal.id)} />
-            </View>
-          </Row>
-          <ProgressBar value={goalSaved(kid, goal.id) / goal.target} label={`${goal.title} progress`} />
-        </Card>
-      ) : (
-        <Card style={{ gap: 12 }}>
-          <Line emoji="🎯" title="What are you dreaming about?" detail="Pick something to save for and watch it grow." />
-          <Button label="Start a goal" icon="plus" onPress={() => nav.newGoal()} />
-        </Card>
-      )}
-
       <SpendCheckCard onStart={nav.spendCheck} />
 
       <Card style={{ gap: 8 }}>
@@ -120,14 +127,112 @@ export function Home({ nav }: { nav: KidNav }) {
       <Sheet open={story} onClose={() => setStory(false)} title="Your money story">
         <EntryList entries={[...kid.ledger].reverse().slice(0, 60)} now={now} />
       </Sheet>
+      <GiftSheet gift={gift} onClose={() => setGift(null)} />
     </Page>
   );
 }
 
-export function TimeLeft({ weeks }: { weeks: number | null }) {
-  if (weeks === null) return <Pill label="No weekly plan yet" />;
-  if (weeks === 0) return <Pill label="Ready!" tone="positive" />;
-  return <Pill label={`${spell(weeks)} to go`} tone="accent" />;
+const VIEWS: { value: HomeView; label: string }[] = [
+  { value: "game", label: "Game" },
+  { value: "regular", label: "Regular" },
+];
+
+function ViewSwitch({ value, onChange }: { value: HomeView; onChange: (v: HomeView) => void }) {
+  const t = useTheme();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel="How Home looks" style={{ flexDirection: "row", padding: 3, borderRadius: 999, backgroundColor: t.surfaceAlt }}>
+      {VIEWS.map((v) => {
+        const on = v.value === value;
+        return (
+          <Pressable
+            key={v.value}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: on }}
+            aria-checked={on}
+            accessibilityLabel={v.label}
+            onPress={() => onChange(v.value)}
+            style={{ minHeight: 38, justifyContent: "center", paddingHorizontal: 14, borderRadius: 999, backgroundColor: on ? t.accent : "transparent" }}
+          >
+            <Txt size="small" bold style={{ color: on ? t.onAccent : t.textMuted }}>
+              {v.label}
+            </Txt>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function GoalCard({ goal, onOpen }: { goal: Goal; onOpen: () => void }) {
+  const { kid } = useKid();
+  const saved = goalSaved(kid, goal.id);
+  return (
+    <Card onPress={onOpen} label={`Open ${goal.title}`} style={{ gap: 14 }}>
+      <Row gap={16}>
+        <GoalArt visual={goal.visual} progress={saved / goal.target} size={104} />
+        <View style={{ flex: 1, gap: 4 }}>
+          <Txt size="small" tone="muted">
+            Saving for
+          </Txt>
+          <Txt size="heading">
+            {goal.emoji} {goal.title}
+          </Txt>
+          <Txt tone="muted">
+            {fmt(saved)} of {fmt(goal.target)}
+          </Txt>
+          <ToGo kid={kid} goal={goal} />
+        </View>
+      </Row>
+      <ProgressBar value={saved / goal.target} label={`${goal.title} progress`} />
+    </Card>
+  );
+}
+
+/** Under the board: the four amounts, and the two ways to move the piece. */
+function GameButtons({ nav, goal, onStory }: { nav: KidNav; goal: Goal; onStory: () => void }) {
+  const t = useTheme();
+  const { kid } = useKid();
+  const b = balances(kid);
+  const parts = [
+    { label: "Goal", value: goalSaved(kid, goal.id), color: t.buckets.goal, onPress: () => nav.openGoal(goal.id) },
+    { label: "Fun", value: b.spend, color: t.buckets.spend, onPress: onStory },
+    { label: "Give", value: b.give, color: t.buckets.give, onPress: nav.give },
+    { label: "Vault", value: b.vault, color: t.buckets.vault, onPress: () => nav.go("vault") },
+  ];
+  return (
+    <View style={{ gap: 12 }}>
+      <Row gap={8} style={{ alignItems: "stretch" }}>
+        {parts.map((p) => (
+          <Pressable
+            key={p.label}
+            accessibilityRole="button"
+            accessibilityLabel={`${p.label}, ${fmt(p.value)}`}
+            onPress={p.onPress}
+            style={({ pressed }) => ({ flex: 1, minWidth: 0, paddingVertical: 10, alignItems: "center", borderRadius: Math.min(t.radius, 18), backgroundColor: t.surface, borderWidth: 1, borderColor: t.border, opacity: pressed ? 0.85 : 1 })}
+          >
+            <Row gap={5}>
+              <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: p.color }} />
+              <Txt size="small" tone="muted">
+                {p.label}
+              </Txt>
+            </Row>
+            <Txt bold numberOfLines={1}>
+              {fmtShort(p.value)}
+            </Txt>
+          </Pressable>
+        ))}
+      </Row>
+      {goalRoom(kid, goal) === 0 ? (
+        <Button label={`Claim ${goal.title}`} onPress={() => nav.openGoal(goal.id)} />
+      ) : (
+        <Row>
+          <Button style={{ flex: 1 }} label="Earn more" onPress={() => nav.go("earn")} />
+          <Button style={{ flex: 1 }} kind="secondary" label="Buy something" onPress={() => nav.spendCheck({})} />
+        </Row>
+      )}
+      <Facts />
+    </View>
+  );
 }
 
 function JarShelf({ nav, onStory }: { nav: KidNav; onStory: () => void }) {
@@ -137,9 +242,9 @@ function JarShelf({ nav, onStory }: { nav: KidNav; onStory: () => void }) {
   // A jar looks full at $20 or at the biggest jar's amount, whichever is more, so small wins still show.
   const full = Math.max(2000, b.spend, b.give);
   const jars = [
-    { label: "Spend", level: b.spend / full, color: t.buckets.spend, text: fmt(b.spend), onPress: onStory },
+    { label: "Fun", level: b.spend / full, color: t.buckets.spend, text: fmt(b.spend), onPress: onStory },
     { label: "Give", level: b.give / full, color: t.buckets.give, text: fmt(b.give), onPress: nav.give },
-    { label: "Vault", level: 1, color: t.buckets.vault, text: "Growing", sealed: true, onPress: () => nav.go("vault") },
+    { label: "Vault", level: 1, color: t.buckets.vault, text: fmt(b.vault), sealed: true, onPress: () => nav.go("vault") },
   ];
   return (
     <View style={{ gap: 12 }}>
@@ -190,11 +295,11 @@ function MoneyHero({ nav, onStory }: { nav: KidNav; onStory: () => void }) {
   ];
   return (
     <View style={{ gap: 12 }}>
-      <Pressable accessibilityRole="button" accessibilityLabel={`Spend money, ${fmt(b.spend)}. Open your money story.`} onPress={onStory}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Fun money, ${fmt(b.spend)}. Open your money story.`} onPress={onStory}>
         <LinearGradient colors={t.gradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ padding: 22, borderRadius: t.radius, gap: 2 }}>
           <Row style={{ justifyContent: "space-between" }}>
             <Txt tone="onGradient" bold>
-              Spend money
+              Fun money
             </Txt>
             <Txt tone="onGradient" size="small">
               See your story
@@ -236,7 +341,7 @@ function MoneyHero({ nav, onStory }: { nav: KidNav; onStory: () => void }) {
               {fmtShort(outlook.amount)}
             </Txt>
             <Txt size="small" style={{ color: "#D6D0F2" }}>
-              at age {outlook.age}
+              at age {outlook.age}, {fmt(b.vault)} today
             </Txt>
           </LinearGradient>
         </Pressable>

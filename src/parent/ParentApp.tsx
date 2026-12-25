@@ -6,7 +6,7 @@ import { writeBackup } from "../domain/family";
 import { newKid } from "../domain/kid";
 import { balances } from "../domain/ledger";
 import { fmt } from "../domain/money";
-import { closestGoal, goalSaved, inbox } from "../domain/selectors";
+import { goalSaved, inbox, mainGoal } from "../domain/selectors";
 import { ageNow } from "../domain/time";
 import type { Kid } from "../domain/types";
 import { KidProvider, useFamily, useStore } from "../state/AppState";
@@ -71,7 +71,7 @@ function FamilyHome({ onOpen, onLeave }: { onOpen: (id: string) => void; onLeave
             onSubmit={(input) => {
               if (change((f, ctx) => ({ ...f, kids: [...f.kids, newKid(input, ctx)] }))) {
                 setSheet(null);
-                say(`${input.name} is in. They can set up their jars from the family screen.`);
+                say(`${input.name} is in. They can set up their side from the family screen.`);
               }
             }}
           />
@@ -86,14 +86,14 @@ function FamilyHome({ onOpen, onLeave }: { onOpen: (id: string) => void; onLeave
 
 function KidCard({ kid, onOpen }: { kid: Kid; onOpen: () => void }) {
   const { now } = useStore();
-  const goal = closestGoal(kid);
+  const goal = mainGoal(kid);
   const waiting = inbox(kid).length;
   return (
     <Card onPress={onOpen} label={`Open ${kid.name}`} style={{ gap: 12 }}>
       <Line
         emoji={kid.avatar}
         title={`${kid.name}, ${ageNow(kid, now)}`}
-        detail={kid.onboarded ? `${fmt(balances(kid).total)} with you` : "Hasn't set up their jars yet"}
+        detail={kid.onboarded ? `${fmt(balances(kid).total)} with you` : "Hasn't set up their side yet"}
         right={waiting > 0 ? <Pill label={`${waiting} waiting`} tone="accent" /> : undefined}
       />
       {goal && (

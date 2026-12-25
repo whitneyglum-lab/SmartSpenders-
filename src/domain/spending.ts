@@ -1,7 +1,7 @@
-import { balances, post } from "./ledger";
+import { post } from "./ledger";
 import { fmt } from "./money";
 import { find, need, needAmount, patchIn } from "./rules";
-import { delayFor, reflectDelay } from "./selectors";
+import { costOf, goalRoom, reflectDelay } from "./selectors";
 import { DAY_MS } from "./time";
 import type { Ctx, Kid, Purchase, Reflection, Temptation } from "./types";
 
@@ -19,27 +19,27 @@ const plain = ({ title, emoji, price, kind }: Temptation): Temptation => ({ titl
 
 export function buy(kid: Kid, { item, waitId }: Choice, ctx: Ctx): Kid {
   checkItem(item);
-  const { spend } = balances(kid);
-  need(spend >= item.price, `You have ${fmt(spend)} in Spend right now.`);
-  const delay = delayFor(kid, item.price);
+  const { fun, goal, short, from } = costOf(kid, item.price);
+  need(short === 0, goal ? `You have ${fmt(fun + goal)} you could use, counting what you saved for ${from!.title}.` : `You have ${fmt(fun)} in Fun right now.`);
   const purchase: Purchase = {
     ...plain(item),
     id: ctx.id(),
     at: ctx.now,
     how: waitId ? "waited" : "now",
     reflectAt: ctx.now + reflectDelay(kid, ctx.now),
-    delayDays: delay?.days ?? 0,
-    ...(delay && { delayedGoal: delay.goal.title }),
+    ...(from && goal > 0 && { fromGoal: { goalId: from.id, title: from.title, amount: goal } }),
   };
-  const next = post(withoutWait(kid, waitId), { kind: "purchase", label: purchase.title, emoji: item.emoji, spend: -item.price }, ctx);
+  const next = post(withoutWait(kid, waitId), { kind: "purchase", label: purchase.title, emoji: item.emoji, spend: -fun, ...(purchase.fromGoal && { goal: -goal, goalId: from!.id }) }, ctx);
   return { ...next, purchases: [purchase, ...next.purchases] };
 }
 
-/** For returns and mistakes. */
+/** For returns and mistakes. Each part goes back where it came from, if there's still a goal there with room. */
 export function removePurchase(kid: Kid, a: { id: string }, ctx: Ctx): Kid {
   const p = find(kid.purchases, a.id);
   need(p.how !== "goal", "This came from a finished goal, so it stays in your story.");
-  const next = post(kid, { kind: "refund", label: p.title, emoji: p.emoji, spend: p.price }, ctx);
+  const goal = kid.goals.find((g) => g.id === p.fromGoal?.goalId && !g.reachedAt);
+  const back = goal ? Math.min(p.fromGoal!.amount, goalRoom(kid, goal)) : 0;
+  const next = post(kid, { kind: "refund", label: p.title, emoji: p.emoji, spend: p.price - back, ...(back > 0 && { goal: back, goalId: goal!.id }) }, ctx);
   return { ...next, purchases: next.purchases.filter((x) => x.id !== p.id) };
 }
 

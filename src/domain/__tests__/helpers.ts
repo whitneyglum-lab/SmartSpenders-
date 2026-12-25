@@ -13,7 +13,7 @@ export function ctx(now = NOW): Ctx {
 export function makeKid(patch: Partial<Kid> = {}): Kid {
   return {
     ...newKid({ name: "Jules", age: 11, weekly: 1000, payday: 6 }, ctx()),
-    split: { spend: 60, give: 10, vault: 30 },
+    split: { goal: 0, spend: 60, give: 10, vault: 30 },
     ...patch,
   };
 }

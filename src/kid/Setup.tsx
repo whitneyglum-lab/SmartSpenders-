@@ -20,7 +20,6 @@ import { Jar } from "../ui/Jar";
 import { Page } from "../ui/Page";
 import { SplitBar } from "../ui/SplitBar";
 import { Txt } from "../ui/Txt";
-import { WeeklyPlan } from "./GoalForm";
 
 export function SkinPicker({ value, onChange }: { value: SkinId; onChange: (s: SkinId) => void }) {
   const t = useTheme();
@@ -60,7 +59,7 @@ export function SkinPicker({ value, onChange }: { value: SkinId; onChange: (s: S
   );
 }
 
-/** A kid's first few minutes: jars, look, goal, who to help, big dream, split, and the payoff. */
+/** A kid's first few minutes: the four jobs, look, goal, who to help, big dream, split, and the payoff. */
 export function Setup() {
   const { kid, now, act } = useKid();
   const tier = tierFor(ageNow(kid, now));
@@ -73,12 +72,11 @@ export function Setup() {
   const [goalPick, setGoalPick] = useState<number | null>(null); // index into picks, or -1 for their own
   const [goalTitle, setGoalTitle] = useState("");
   const [price, setPrice] = useState<Cents | null>(null);
-  const [weekly, setWeekly] = useState<Cents | null>(null);
   const [cause, setCause] = useState<Cause>(CAUSES[0]);
   const [dreamPick, setDreamPick] = useState<number | null>(null);
   const [dreamTitle, setDreamTitle] = useState("");
   const [dreamAge, setDreamAge] = useState("");
-  const [split, setSplit] = useState<Split>(SPLITS.some((s) => same(s.split, kid.split)) ? kid.split : SPLITS[1].split);
+  const [split, setSplit] = useState<Split>(kid.split);
 
   const picks = GOAL_PICKS[tier];
   const dreams = DREAM_PICKS[tier].filter((d) => d.age > age);
@@ -88,7 +86,7 @@ export function Setup() {
     const own = goalPick === -1;
     if (own && !goalTitle.trim()) return null;
     const base = own ? ({ title: goalTitle, emoji: "🎁", category: "thing", visual: "rocket" } as const) : picks[goalPick];
-    return { title: base.title, emoji: base.emoji, category: base.category, visual: base.visual, target: price, weekly: weekly ?? 0 };
+    return { title: base.title, emoji: base.emoji, category: base.category, visual: base.visual, target: price };
   })();
 
   const dream: Dream | null = (() => {
@@ -102,8 +100,8 @@ export function Setup() {
     { title: `Hi ${kid.name}! ${copy.welcome}`, intro: copy.welcomeSub, ready: true },
     { title: copy.look, intro: "You can change this whenever you like.", ready: true },
     { title: copy.goal, intro: "Something soon, something fun.", ready: !!goal },
-    { title: copy.cause, intro: "A small slice of every dollar goes to someone else.", ready: true },
-    { title: copy.dream, intro: "This goes in the Vault. You won't see the number day to day, only the future it's building.", ready: !!dream },
+    { title: copy.cause, intro: "A small part of what you earn goes to someone else.", ready: true },
+    { title: copy.dream, intro: "This one's for the Vault, where money you leave alone makes more money.", ready: !!dream },
     { title: copy.split, intro: "You and your grown-up can change this later.", ready: true },
     { title: copy.reveal, intro: "", ready: true },
   ];
@@ -120,7 +118,7 @@ export function Setup() {
     <ThemeProvider theme={buildTheme(tier, skin)}>
       <SetupFrame step={step} count={steps.length}>
         <Page title={title} intro={intro} key={step}>
-          {step === 0 && <Jars />}
+          {step === 0 && <Jobs />}
 
           {step === 1 && (
             <>
@@ -159,7 +157,6 @@ export function Setup() {
                 <>
                   {goalPick === -1 && <Field label="What is it?" value={goalTitle} onChangeText={setGoalTitle} placeholder="A drum kit" />}
                   <MoneyField key={goalPick} label="How much does it cost?" value={price} onChange={setPrice} />
-                  <WeeklyPlan target={price} value={weekly} onChange={setWeekly} />
                 </>
               )}
             </>
@@ -218,7 +215,7 @@ export function Setup() {
   );
 }
 
-const same = (a: Split, b: Split) => a.spend === b.spend && a.give === b.give && a.vault === b.vault;
+const same = (a: Split, b: Split) => a.goal === b.goal && a.spend === b.spend && a.give === b.give && a.vault === b.vault;
 
 export function SplitPicker({ value, onChange }: { value: Split; onChange: (s: Split) => void }) {
   const t = useTheme();
@@ -264,18 +261,19 @@ function SetupFrame({ step, count, children }: { step: number; count: number; ch
   );
 }
 
-function Jars() {
+function Jobs() {
   const t = useTheme();
   const jars = [
-    { label: "Spend", text: "What you can spend now. The fun stuff.", color: t.buckets.spend, level: 0.75 },
-    { label: "Give", text: "A small slice that helps someone else.", color: t.buckets.give, level: 0.4 },
-    { label: "Vault", text: "Hidden. Grows quietly. Future You will thank you.", color: t.buckets.vault, level: 1, sealed: true },
+    { label: "Goal", text: "The thing you're saving up for. Most of what you earn goes here.", color: t.buckets.goal, level: 0.9 },
+    { label: "Fun", text: "Yours to spend on anything. Gifts go here too.", color: t.buckets.spend, level: 0.6 },
+    { label: "Give", text: "A small part that helps someone else.", color: t.buckets.give, level: 0.35 },
+    { label: "Vault", text: "For years from now. It grows by itself while you leave it alone.", color: t.buckets.vault, level: 1, sealed: true },
   ];
   return (
     <View style={{ gap: 14 }}>
       {jars.map((j) => (
         <Row key={j.label} gap={16} style={{ padding: 14, borderRadius: t.radius, backgroundColor: t.surface, borderWidth: 1, borderColor: t.border }}>
-          <Jar level={j.level} color={j.color} size={88} sealed={j.sealed} />
+          <Jar level={j.level} color={j.color} size={72} sealed={j.sealed} />
           <View style={{ flex: 1 }}>
             <Txt size="heading">{j.label}</Txt>
             <Txt tone="muted">{j.text}</Txt>

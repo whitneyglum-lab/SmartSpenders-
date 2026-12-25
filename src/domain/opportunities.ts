@@ -1,15 +1,16 @@
-import { announce, post } from "./ledger";
-import { fmt, splitCents } from "./money";
+import { receive } from "./bank";
+import { announce } from "./ledger";
+import { fmt } from "./money";
 import { find, need, needAmount, patchIn } from "./rules";
 import type { Cents, Ctx, Kid, Opportunity, OpportunityStatus } from "./types";
 
-export type OpportunityInput = Pick<Opportunity, "title" | "emoji" | "payout" | "effort"> & { repeats?: boolean };
+export type OpportunityInput = Pick<Opportunity, "title" | "emoji" | "payout" | "effort"> & { repeats?: boolean; needsPhoto?: boolean };
 
 function create(kid: Kid, input: OpportunityInput, source: Opportunity["source"], status: OpportunityStatus, ctx: Ctx): Kid {
-  need(input.title.trim(), "What's the opportunity?");
+  need(input.title.trim(), "What's the challenge?");
   needAmount(input.payout);
-  const { title, emoji, payout, effort, repeats = false } = input;
-  const opp: Opportunity = { id: ctx.id(), title: title.trim(), emoji, payout, effort, repeats, source, status, updatedAt: ctx.now };
+  const { title, emoji, payout, effort, repeats = false, needsPhoto = false } = input;
+  const opp: Opportunity = { id: ctx.id(), title: title.trim(), emoji, payout, effort, repeats, needsPhoto, source, status, updatedAt: ctx.now };
   return { ...kid, opportunities: [opp, ...kid.opportunities] };
 }
 
@@ -26,7 +27,7 @@ export const postOpportunity = (kid: Kid, input: OpportunityInput, ctx: Ctx) => 
 
 export function editOpportunity(kid: Kid, a: { id: string; patch: Partial<OpportunityInput> }, ctx: Ctx): Kid {
   const next = { ...find(kid.opportunities, a.id), ...a.patch };
-  need(next.title.trim(), "What's the opportunity?");
+  need(next.title.trim(), "What's the challenge?");
   needAmount(next.payout);
   return { ...kid, opportunities: patchIn(kid.opportunities, a.id, { ...a.patch, updatedAt: ctx.now }) };
 }
@@ -48,14 +49,14 @@ export function declineProposal(kid: Kid, a: { id: string; note: string }, ctx: 
 
 export function approveOpportunity(kid: Kid, a: { id: string }, ctx: Ctx): Kid {
   const current = find(kid.opportunities, a.id);
-  const { kid: moved, opp } = step(kid, a.id, "submitted", { status: current.repeats ? "open" : "done", note: undefined }, ctx);
-  const next = post(moved, { kind: "earned", label: opp.title, emoji: opp.emoji, ...splitCents(opp.payout, kid.split) }, ctx);
+  const { kid: moved, opp } = step(kid, a.id, "submitted", { status: current.repeats ? "open" : "done", note: undefined, photoId: undefined }, ctx);
+  const next = receive(moved, { kind: "earned", label: opp.title, emoji: opp.emoji, amount: opp.payout }, ctx);
   return announce(next, { emoji: opp.emoji, title: `You earned ${fmt(opp.payout)}`, body: `${opp.title}. Nice work.`, from: "parent" }, ctx);
 }
 
 export function sendBack(kid: Kid, a: { id: string; note: string }, ctx: Ctx): Kid {
   const note = a.note.trim() || "Almost there. Have another look.";
-  const { kid: next, opp } = step(kid, a.id, "submitted", { status: "taken", note }, ctx);
+  const { kid: next, opp } = step(kid, a.id, "submitted", { status: "taken", note, photoId: undefined }, ctx);
   return announce(next, { emoji: opp.emoji, title: `Nearly: ${opp.title}`, body: note, from: "parent" }, ctx);
 }
 
@@ -68,11 +69,14 @@ export const startIdea = (kid: Kid, input: OpportunityInput, ctx: Ctx) => create
 
 export const takeOpportunity = (kid: Kid, a: { id: string }, ctx: Ctx) => step(kid, a.id, "open", { status: "taken" }, ctx).kid;
 
-export function submitOpportunity(kid: Kid, a: { id: string; earned?: Cents }, ctx: Ctx): Kid {
+/** `photoId` names a photo already kept by state/photos.ts. */
+export function submitOpportunity(kid: Kid, a: { id: string; earned?: Cents; photoId?: string }, ctx: Ctx): Kid {
+  const current = find(kid.opportunities, a.id);
+  need(a.photoId || !current.needsPhoto, "Your grown-up wants to see this one. Add a photo.");
   if (a.earned !== undefined) needAmount(a.earned);
-  const patch: Partial<Opportunity> = { status: "submitted", note: undefined };
+  const patch: Partial<Opportunity> = { status: "submitted", note: undefined, photoId: a.photoId };
   // Only outside work reports its own amount. What a grown-up posted, they already priced.
-  if (a.earned !== undefined && find(kid.opportunities, a.id).source === "world") patch.payout = a.earned;
+  if (a.earned !== undefined && current.source === "world") patch.payout = a.earned;
   return step(kid, a.id, "taken", patch, ctx).kid;
 }
 

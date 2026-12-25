@@ -3,8 +3,10 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AppState as Lifecycle, Platform } from "react-native";
 import { tick } from "../domain/family";
 import { RuleError } from "../domain/rules";
+import { photoIds } from "../domain/selectors";
 import type { Ctx, Family, Kid } from "../domain/types";
 import { buzz } from "../ui/haptics";
+import { photos } from "./pictures";
 import { createStorage, FAMILY_KEY } from "./storage";
 
 const storage = createStorage(AsyncStorage);
@@ -110,6 +112,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (Platform.OS === "web" && worthKeeping) navigator.storage?.persist?.().catch(() => {});
   }, [worthKeeping]);
+
+  // A photo is only kept until a grown-up has answered.
+  const wanted = family?.kids.flatMap(photoIds).join() ?? "";
+  useEffect(() => {
+    if (ready && !damaged) photos.tidy(wanted.split(",")).catch(() => {});
+  }, [ready, damaged, wanted]);
 
   useEffect(() => {
     if (!toast) return;

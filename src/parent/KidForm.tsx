@@ -38,7 +38,7 @@ export function KidForm({ submitLabel, onSubmit }: { submitLabel: string; onSubm
       />
       <EmojiPicker label="Their picture" options={options} value={chosen} onChange={setAvatar} />
       <View style={{ gap: 14 }}>
-        <MoneyField label="Weekly money" value={weekly} onChange={setWeekly} hint="Added on its own each payday. Leave it at 0 if they only earn through opportunities." />
+        <MoneyField label="Weekly money" value={weekly} onChange={setWeekly} hint="Added on its own each payday. Leave it at 0 if they only earn through chores and challenges." />
         <Chips label="Payday" options={paydayOptions} value={payday} onChange={setPayday} />
       </View>
       <Button label={submitLabel} disabled={!name.trim() || !ageOk} onPress={() => onSubmit({ name: name.trim(), age, avatar: chosen, weekly: weekly ?? 0, payday })} />

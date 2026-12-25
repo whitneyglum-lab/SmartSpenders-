@@ -7,22 +7,24 @@ import { Card, Divider, Line } from "./Card";
 import { Txt } from "./Txt";
 
 const WHAT: Record<LedgerKind, string> = {
-  payday: "Split across three jars",
+  payday: "Split up your way",
   earned: "Earned",
   gift: "Added by a grown-up",
+  opened: "A gift you opened",
   interest: "Grew by itself",
   purchase: "Bought",
-  refund: "Back in Spend",
+  refund: "Back where it came from",
   boost: "Saved toward this goal",
-  autosave: "Weekly plan",
-  takeback: "Moved back to Spend",
+  autosave: "Rolled on to this goal",
+  takeback: "Moved back to Fun",
   match: "Match from a grown-up",
   bonus: "Halfway bonus",
   goal_reached: "Goal reached",
   goal_closed: "Let this goal go",
   give: "Given",
-  vault_add: "Moved from Spend",
-  vault_release: "Moved to Spend",
+  vault_add: "Moved from Fun",
+  vault_release: "Moved to Fun",
+  vault_match: "Matched your saving",
   correction: "Balance corrected",
 };
 
@@ -30,7 +32,7 @@ export function EntryList({ entries, now }: { entries: LedgerEntry[]; now: numbe
   if (entries.length === 0) {
     return (
       <Card>
-        <Txt tone="muted">Nothing here yet. The first payday or opportunity starts the story.</Txt>
+        <Txt tone="muted">Nothing here yet. The first payday or challenge starts the story.</Txt>
       </Card>
     );
   }

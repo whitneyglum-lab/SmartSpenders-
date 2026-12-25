@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { updateKid } from "../kid";
+import { newKid, setView, updateKid } from "../kid";
+import { viewFor } from "../selectors";
 import { conversationStarters } from "../starters";
 import { ageNow } from "../time";
 import type { Purchase } from "../types";
@@ -23,7 +24,22 @@ describe("updateKid", () => {
   test("refuses an empty name, an age outside 5 to 18, or a split that isn't 100%", () => {
     expect(() => updateKid(makeKid(), { name: "  " }, ctx())).toThrow();
     expect(() => updateKid(makeKid(), { age: 3 }, ctx())).toThrow();
-    expect(() => updateKid(makeKid(), { split: { spend: 50, give: 20, vault: 20 } }, ctx())).toThrow();
+    expect(() => updateKid(makeKid(), { split: { goal: 10, spend: 50, give: 20, vault: 10 } }, ctx())).toThrow();
+  });
+});
+
+test("a new kid saves most of what they earn for a goal, with some for fun", () =>
+  expect(newKid({ name: "Mo", age: 9, weekly: 500, payday: 6 }, ctx()).split).toEqual({ goal: 60, spend: 20, give: 10, vault: 10 }));
+
+describe("game or regular", () => {
+  test("younger kids start with the board, teens with the plain view", () => {
+    expect(viewFor(makeKid({ age: 6 }), NOW)).toBe("game");
+    expect(viewFor(makeKid({ age: 11 }), NOW)).toBe("game");
+    expect(viewFor(makeKid({ age: 14 }), NOW)).toBe("regular");
+  });
+  test("anyone can switch, and it sticks", () => {
+    expect(viewFor(setView(makeKid({ age: 14 }), { view: "game" }), NOW)).toBe("game");
+    expect(viewFor(setView(makeKid({ age: 6 }), { view: "regular" }), NOW)).toBe("regular");
   });
 });
 
