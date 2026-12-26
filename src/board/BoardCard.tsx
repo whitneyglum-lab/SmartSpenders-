@@ -1,8 +1,9 @@
 import React, { lazy, Suspense, useMemo, useState } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { boardTrip, farm, seeBoard } from "../domain/board";
+import { setQuiet } from "../domain/kid";
 import type { TierId } from "../domain/selectors";
-import type { Goal, Kid } from "../domain/types";
+import type { Goal } from "../domain/types";
 import { keepForOffline } from "../entry/offline";
 import { useKid } from "../state/AppState";
 import { byTier, useTheme } from "../theme/ThemeContext";
@@ -22,8 +23,6 @@ const WORLDS: Record<TierId, { world: World; sky: string }> = {
   tweens: { world: "space", sky: "#2E1D66" },
   teens: { world: "city", sky: "#1F2050" },
 };
-
-const setQuiet = (kid: Kid, a: { quiet: boolean }): Kid => ({ ...kid, quiet: a.quiet });
 
 /** The goal as a board game. Shows `fallback` on devices that can't draw it. */
 export function BoardCard({ goal, hold, onDoor, fallback }: { goal: Goal; hold: boolean; onDoor: (door: Door) => void; fallback: React.ReactNode }) {

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { AVATARS } from "../content/kid";
 import { addMoney, correctBalance, releaseVault, sendCheer, sendGift, takeGiftBack } from "../domain/bank";
+import { removeKid } from "../domain/family";
 import { updateKid, type KidPatch } from "../domain/kid";
 import { balances } from "../domain/ledger";
 import { fmt } from "../domain/money";
@@ -14,7 +15,7 @@ import { OpportunityForm } from "../kid/Earn";
 import { ToGo } from "../kid/Goals";
 import { Seen } from "../kid/LookBack";
 import { SplitPicker } from "../kid/Setup";
-import { useFamily, useKid, useStore } from "../state/AppState";
+import { useKid, useMyName, useStore } from "../state/AppState";
 import { useTheme } from "../theme/ThemeContext";
 import { Button, IconButton } from "../ui/Button";
 import { Card, Divider, Line, Pill, Row } from "../ui/Card";
@@ -254,7 +255,7 @@ function Looks() {
 function Cheer({ onClose }: { onClose: () => void }) {
   const { kid, act } = useKid();
   const { say } = useStore();
-  const { parentName } = useFamily();
+  const from = useMyName();
   const [emoji, setEmoji] = useState("👏");
   const [text, setText] = useState("");
   return (
@@ -262,7 +263,7 @@ function Cheer({ onClose }: { onClose: () => void }) {
       <Txt tone="muted">Name something you noticed. It lands on {kid.name}'s Home.</Txt>
       <EmojiPicker label="With" options={["👏", "💛", "🌟", "💪", "🥳", "🌱"]} value={emoji} onChange={setEmoji} />
       <Field label="Say it" value={text} onChangeText={setText} multiline maxLength={200} placeholder="You waited a whole week on that. I noticed." />
-      <Button label="Send" disabled={!text.trim()} onPress={() => act(sendCheer, { emoji, text, from: parentName }) && (onClose(), say("Sent."))} />
+      <Button label="Send" disabled={!text.trim()} onPress={() => act(sendCheer, { emoji, text, from }) && (onClose(), say("Sent."))} />
     </>
   );
 }
@@ -321,7 +322,7 @@ type Setting = "weekly" | "split" | "match" | "later" | "bonus" | "rate" | "open
 
 function MoneySetup({ onRemoved }: { onRemoved: () => void }) {
   const { kid, now } = useKid();
-  const { change } = useStore();
+  const { change, link } = useStore();
   const [open, setOpen] = useState<Setting | null>(null);
   const [removing, setRemoving] = useState(false);
   const rows: { id: Setting; title: string; value: string }[] = [
@@ -375,11 +376,11 @@ function MoneySetup({ onRemoved }: { onRemoved: () => void }) {
         open={removing}
         onClose={() => setRemoving(false)}
         title={`Remove ${kid.name}?`}
-        body={`This deletes ${kid.name}'s goals, history and look-backs from this device. It can't be undone, so save a backup first if you might want them.`}
+        body={`This deletes ${kid.name}'s goals, history and look-backs${link ? " from every device" : ""}. It can't be undone, so save a backup first if you might want them.`}
         yes={`Remove ${kid.name}`}
         onYes={() => {
           onRemoved();
-          change((f) => ({ ...f, kids: f.kids.filter((k) => k.id !== kid.id), lastKidId: f.lastKidId === kid.id ? null : f.lastKidId }));
+          change(removeKid, { id: kid.id });
         }}
       />
     </>

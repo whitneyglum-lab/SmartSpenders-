@@ -8,7 +8,7 @@ The full vision is in [PRODUCT_VISION.md](./PRODUCT_VISION.md).
 
 ## What it does
 
-One app, one shared device, everyone in the family. Kids tap their name; grown-ups use a PIN.
+One app for everyone in the family. Kids tap their name; grown-ups use a PIN. Start on one shared device, or make a family account so the kids have theirs and you approve from your phone.
 
 **The money rules**
 
@@ -38,6 +38,15 @@ One app, one shared device, everyone in the family. Kids tap their name; grown-u
 - Things to talk about, drawn from what each kid actually did.
 - Backup and restore.
 
+**On more than one device**
+
+- A grown-up makes a family account with an email and password. It's optional: without one, everything stays on the device.
+- Kids never log in. A grown-up gets an 8-letter code on their phone and types it into the kid's tablet once.
+- A kid's own device shows only that kid, and can't approve anything. The server checks, so changing the app doesn't get around it.
+- A second grown-up joins with a code too, under their own name.
+- Everything still works without a signal. What was done waits on the device, sends itself later, and only counts once.
+- Lost a tablet? Remove it in Settings, and it forgets the family the next time it's online.
+
 It looks and talks differently at 5–8, 9–12 and 13–18, and moves up on its own as they grow.
 
 ## Running it
@@ -56,14 +65,42 @@ To try it on your own phone, install Expo Go, run `npm start`, and scan the code
 ```bash
 npm run typecheck
 npm test                              # the money rules
-npm run build:web && npm run e2e      # families living with it, in a real browser
+export EXPO_PUBLIC_FAMILY_URL=https://family.test/functions/v1/family
+npm run build:web && npm run e2e      # families living with it, in real browsers
 ```
 
-The last one needs [Playwright](https://playwright.dev): `npm install --no-save playwright && npx playwright install chromium`. All of it runs on every push (`.github/workflows/check.yml`).
+That address is made up: the tests answer it with the real server code and an in-memory database. The last one needs [Playwright](https://playwright.dev): `npm install --no-save playwright && npx playwright install chromium`. All of it runs on every push (`.github/workflows/check.yml`).
 
 ## Putting it online
 
 `.github/workflows/deploy.yml` publishes `main` to GitHub Pages. Turn that on once, under **Settings → Pages → Source → GitHub Actions**. From there it can be added to a phone's home screen, where it opens full screen and works without a connection.
+
+## Turning on family accounts
+
+Accounts need a server. It's one function and five tables on [Supabase](https://supabase.com), and the free plan is enough to start. Until this is done, the app simply doesn't offer accounts.
+
+1. Make a project at supabase.com. Its reference is the first part of its address, `https://<ref>.supabase.co`.
+2. Send it the tables, settings and function:
+   ```bash
+   npx supabase login
+   npx supabase link --project-ref <ref>
+   npx supabase db push && npx supabase config push
+   npm run build:server && npx supabase functions deploy family --use-api
+   ```
+3. Tell the app where it is, in a file named `.env`. This address isn't a secret, so commit it.
+   ```
+   EXPO_PUBLIC_FAMILY_URL=https://<ref>.supabase.co/functions/v1/family
+   ```
+4. Check it. This makes a family, uses it from three devices, and deletes it again:
+   ```bash
+   FAMILY_URL=https://<ref>.supabase.co/functions/v1/family npx vitest run live
+   ```
+
+Good to know:
+
+- **It stops at 50 families.** Set `MOST_FAMILIES` on the function to change that.
+- **Forgotten passwords** can't be emailed yet. Set a new one in the Supabase dashboard, under Authentication.
+- **Before inviting other people's families,** have a lawyer look at the privacy rules for children's apps. In the US that's COPPA.
 
 ## How it's put together
 
@@ -71,7 +108,8 @@ The last one needs [Playwright](https://playwright.dev): `npm install --no-save 
 App.tsx          fonts, then who's using it
 src/
   domain/        every money rule, as plain functions with tests. No screens, no storage.
-  state/         the family in memory, saved to the device after every change
+  state/         the family in memory, saved to the device after every change, and kept in step with the server
+  account/       making an account, signing in, codes and devices
   theme/         three age groups, seven color sets, contrast checked by tests
   ui/            buttons, sheets, jars, charts
   content/       ideas, prices and copy for each age group. Start here to change words.
@@ -79,13 +117,16 @@ src/
   board/         the game board: 3D, sound and all. Loaded only when someone plays.
   kid/           the kid's side
   parent/        the grown-up's side
+server/          the family server. Runs the same rules from src/domain
+supabase/        its tables, settings and the function that starts it
 scripts/         end-to-end test, icon drawing, local server
 ```
 
-Two things worth knowing before changing money code:
+Three things worth knowing before changing money code:
 
 - **Balances are never stored.** Each kid has a list of entries, and a balance is their sum. Nothing can drift out of step.
 - **Rules are functions from a kid to a new kid.** They throw a `RuleError` with a kid-friendly sentence when the answer is no, and the app shows that sentence.
+- **New rules go in the list in `src/domain/actions.ts`,** under who may use them. Devices send each other the rule's name and what went into it, and the server plays it again on its own copy. Its answer is the one that counts.
 
 ## Choices made on purpose
 
@@ -98,6 +139,6 @@ Two things worth knowing before changing money code:
 
 ## What it doesn't do yet
 
-- **Share between devices.** Everything stays on the one device, so there's no account. A parent's phone and a kid's phone won't see each other, so chores get approved on the device they were sent from. That needs a server.
 - **Move real money.** The app keeps track and a grown-up holds the cash. Grandma can't send money to it herself; a grown-up wraps the gift for her. Cards and bank links are Phase 2 in the vision.
-- **Send notifications.** Paydays, look-backs and approvals appear when the app is opened.
+- **Send notifications.** Paydays, look-backs and approvals appear when the app is open. With an account, that takes about ten seconds.
+- **Send email.** So an address isn't checked when someone signs up, and a forgotten password can't be reset by email.

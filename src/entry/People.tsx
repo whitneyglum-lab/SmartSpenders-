@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { SyncNote } from "../account/SyncNote";
 import { cancelPinReset, requestPinReset } from "../domain/family";
 import { inbox, tierFor } from "../domain/selectors";
 import { ageNow } from "../domain/time";
@@ -21,7 +22,7 @@ import { SaveWarning } from "./Welcome";
 export function People({ onKid, onParent }: { onKid: (id: string) => void; onParent: () => void }) {
   const t = useTheme();
   const family = useFamily();
-  const { now, change, replace, say, cannotSave } = useStore();
+  const { now, change, replace, say, cannotSave, link } = useStore();
   const [asking, setAsking] = useState(false);
   const [forgot, setForgot] = useState(false);
   const waiting = family.kids.reduce((n, k) => n + inbox(k).length, 0);
@@ -35,6 +36,7 @@ export function People({ onKid, onParent }: { onKid: (id: string) => void; onPar
     <View style={{ flex: 1, backgroundColor: t.background }}>
       <Bars />
       <SafeAreaView style={{ flex: 1 }}>
+        <SyncNote />
         <Page title="Who's here?">
           {cannotSave && <SaveWarning />}
           {family.pinResetAt && (
@@ -64,15 +66,21 @@ export function People({ onKid, onParent }: { onKid: (id: string) => void; onPar
               </Pressable>
             );
           })}
-          <Card onPress={() => (family.pin ? setAsking(true) : onParent())} label="Grown-ups">
-            <Row gap={16}>
-              <View style={{ flex: 1 }}>
-                <Txt size="heading">Grown-ups</Txt>
-                <Txt tone="muted">Approvals, chores and settings</Txt>
-              </View>
-              {waiting > 0 && <Pill label={`${waiting} waiting`} tone="accent" />}
-            </Row>
-          </Card>
+          {link?.role === "kid" ? (
+            <Txt tone="muted" center>
+              Grown-ups approve things from their own phone.
+            </Txt>
+          ) : (
+            <Card onPress={() => (family.pin && !link?.mine ? setAsking(true) : onParent())} label="Grown-ups">
+              <Row gap={16}>
+                <View style={{ flex: 1 }}>
+                  <Txt size="heading">Grown-ups</Txt>
+                  <Txt tone="muted">Approvals, chores and settings</Txt>
+                </View>
+                {waiting > 0 && <Pill label={`${waiting} waiting`} tone="accent" />}
+              </Row>
+            </Card>
+          )}
           {family.sample && (
             <View style={{ gap: 10, marginTop: 8 }}>
               <Txt tone="muted" center>
@@ -90,7 +98,7 @@ export function People({ onKid, onParent }: { onKid: (id: string) => void; onPar
               title="Enter your PIN"
               onDone={(pin) => {
                 if (pin !== family.pin) return false;
-                if (family.pinResetAt) change(cancelPinReset);
+                if (family.pinResetAt) change(cancelPinReset, {});
                 close();
                 onParent();
               }}
@@ -105,7 +113,7 @@ export function People({ onKid, onParent }: { onKid: (id: string) => void; onPar
               label="Clear it in 24 hours"
               disabled={!!family.pinResetAt}
               onPress={() => {
-                change((f, ctx) => requestPinReset(f, ctx.now));
+                change(requestPinReset, {});
                 close();
                 say("The PIN clears in 24 hours.");
               }}

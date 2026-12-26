@@ -1,4 +1,7 @@
-/** Calendar maths in the device's own time zone. Goes through Date so clock changes don't shift paydays. */
+/**
+ * Calendar maths in the device's own time zone, or in `zone` when there is one: a server is rarely where the family is.
+ * Works on the date and the time of day, so clock changes don't shift paydays.
+ */
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -10,17 +13,42 @@ function startOfDay(at: number): Date {
   return d;
 }
 
-export function addDays(at: number, days: number): number {
+/** What a clock on the wall in `zone` says, kept in a Date's UTC fields. */
+function wallClock(at: number, zone: string): Date {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric" }).formatToParts(at);
+  const n = (type: string) => Number(parts.find((p) => p.type === type)!.value);
+  return new Date(Date.UTC(n("year"), n("month") - 1, n("day"), n("hour"), n("minute"), n("second")));
+}
+
+/** The moment a clock on the wall in `zone` says that. */
+function fromWallClock(wall: Date, zone: string): number {
+  const ahead = (at: number) => wallClock(at, zone).getTime() - at;
+  const guess = wall.getTime() - ahead(wall.getTime());
+  return wall.getTime() - ahead(guess);
+}
+
+export function addDays(at: number, days: number, zone?: string): number {
+  if (zone) {
+    const wall = wallClock(at, zone);
+    wall.setUTCDate(wall.getUTCDate() + days);
+    return fromWallClock(wall, zone);
+  }
   const d = new Date(at);
   d.setDate(d.getDate() + days);
   return d.getTime();
 }
 
 /** Midnight on the next given weekday, always after today. */
-export function nextWeekday(at: number, weekday: number): number {
+export function nextWeekday(at: number, weekday: number, zone?: string): number {
+  const ahead = (today: number) => (weekday - today + 7) % 7 || 7;
+  if (zone) {
+    const wall = wallClock(at, zone);
+    wall.setUTCHours(0, 0, 0, 0);
+    wall.setUTCDate(wall.getUTCDate() + ahead(wall.getUTCDay()));
+    return fromWallClock(wall, zone);
+  }
   const d = startOfDay(at);
-  const ahead = (weekday - d.getDay() + 7) % 7 || 7;
-  return addDays(d.getTime(), ahead);
+  return addDays(d.getTime(), ahead(d.getDay()));
 }
 
 export function daysBetween(from: number, to: number): number {

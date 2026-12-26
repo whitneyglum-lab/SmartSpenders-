@@ -43,3 +43,8 @@ yarn-error.*
 
 # end-to-end test leftovers
 e2e-failed-*.png
+
+# Built by npm run build:server
+supabase/functions/family/server.js
+supabase/.temp/
+supabase/.branches/

@@ -1,5 +1,6 @@
 import { runPaydays } from "./bank";
 import { addGoal, type GoalInput } from "./goals";
+import { newKid, type NewKid } from "./kid";
 import { need, RuleError } from "./rules";
 import { DAY_MS } from "./time";
 import type { Ctx, Family, Kid } from "./types";
@@ -21,7 +22,11 @@ export function newFamily(a: { parentName: string; pin: string | null }, ctx: Ct
 
 /** Brings everything up to date. Returns the same object when nothing was due. */
 export function tick(family: Family, ctx: Ctx): Family {
-  const kids = family.kids.map((k) => runPaydays(k, ctx));
+  // Every device that works out the same payday gives it the same ids.
+  const kids = family.kids.map((k) => {
+    let n = 0;
+    return runPaydays(k, { ...ctx, id: () => `pay-${k.nextPaydayAt}-${n++}` });
+  });
   const changed = kids.some((k, i) => k !== family.kids[i]);
   let next = changed ? { ...family, kids } : family;
   if (next.pinResetAt !== null && next.pinResetAt <= ctx.now) next = { ...next, pin: null, pinResetAt: null };
@@ -29,13 +34,32 @@ export function tick(family: Family, ctx: Ctx): Family {
 }
 
 /** Takes a day on purpose: a grown-up will see the notice before a kid gets in. */
-export const requestPinReset = (family: Family, now: number): Family => ({ ...family, pinResetAt: now + DAY_MS });
+export const requestPinReset = (family: Family, _args: object, ctx: Ctx): Family => ({ ...family, pinResetAt: ctx.now + DAY_MS });
 export const cancelPinReset = (family: Family): Family => ({ ...family, pinResetAt: null });
+
+export function setPin(family: Family, a: { pin: string | null }): Family {
+  need(a.pin === null || /^\d{4}$/.test(a.pin), "A PIN is four numbers.");
+  return { ...family, pin: a.pin, pinResetAt: null };
+}
+
+export function renameParent(family: Family, a: { name: string }): Family {
+  need(a.name.trim(), "What do the kids call you?");
+  return { ...family, parentName: a.name.trim() };
+}
+
+export const addKid = (family: Family, input: NewKid, ctx: Ctx): Family => ({ ...family, kids: [...family.kids, newKid(input, ctx)] });
+export const removeKid = (family: Family, a: { id: string }): Family => ({ ...family, kids: family.kids.filter((k) => k.id !== a.id) });
+
+/** Puts a backup in this family's place. Backups never hold a PIN, so the one in use stays. */
+export const restoreFamily = (family: Family, a: { family: Family }): Family => ({ ...checkFamily(a.family), sample: false, pin: family.pin });
 
 export type Setup = Pick<Kid, "avatar" | "skin" | "split" | "cause" | "dream"> & { goal: GoalInput | null };
 
-export function finishSetup(kid: Kid, { goal, ...choices }: Setup, ctx: Ctx): Kid {
-  const next: Kid = { ...kid, ...choices, onboarded: true };
+export function finishSetup(kid: Kid, { goal, avatar, skin, split, cause, dream }: Setup, ctx: Ctx): Kid {
+  need(!kid.onboarded, "You're already set up.");
+  const parts = [split.goal, split.spend, split.give, split.vault];
+  need(parts.every((p) => Number.isInteger(p) && p >= 0) && parts.reduce((a, b) => a + b) === 100, "The four parts need to add up to 100%.");
+  const next: Kid = { ...kid, avatar, skin, split, cause, dream, onboarded: true };
   return goal ? addGoal(next, goal, ctx) : next;
 }
 

@@ -3,12 +3,13 @@ import React, { useState } from "react";
 import { View } from "react-native";
 import { DREAM_PICKS, TEMPTATIONS } from "../content/kid";
 import { feedVault } from "../domain/bank";
+import { setDream } from "../domain/kid";
 import { futureValue, growthSeries } from "../domain/growth";
 import { balances } from "../domain/ledger";
 import { fmt, fmtShort, perDollar } from "../domain/money";
 import { tierFor, vaultGrown, vaultMatched, vaultWeekly } from "../domain/selectors";
 import { ageNow } from "../domain/time";
-import type { Cents, Dream, Kid } from "../domain/types";
+import type { Cents } from "../domain/types";
 import { useKid } from "../state/AppState";
 import { byTier, useTheme } from "../theme/ThemeContext";
 import { Button } from "../ui/Button";
@@ -240,8 +241,6 @@ function Feed({ onClose }: { onClose: () => void }) {
     </>
   );
 }
-
-const setDream = (kid: Kid, dream: Dream): Kid => ({ ...kid, dream });
 
 function DreamForm({ onClose }: { onClose: () => void }) {
   const { kid, now, act } = useKid();

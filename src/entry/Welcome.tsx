@@ -2,6 +2,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import React, { useState } from "react";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { SignIn } from "../account/SignIn";
 import { newFamily, sampleFamily } from "../domain/family";
 import { newKid } from "../domain/kid";
 import { KidForm } from "../parent/KidForm";
@@ -21,9 +22,10 @@ import { Txt } from "../ui/Txt";
 
 export function Welcome() {
   const t = useTheme();
-  const { replace, damaged, cannotSave } = useStore();
+  const { replace, damaged, cannotSave, account } = useStore();
   const [setup, setSetup] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const [joining, setJoining] = useState(false);
 
   if (setup) return <FamilySetup onBack={() => setSetup(false)} />;
   return (
@@ -56,16 +58,20 @@ export function Welcome() {
 
           <View style={{ gap: 10 }}>
             <Button label="Set up our family" onPress={() => setSetup(true)} />
+            {account && <Button kind="secondary" label="Join our family" onPress={() => setJoining(true)} />}
             <Button kind="secondary" label="Look around with a sample family" onPress={() => replace(sampleFamily(Date.now()))} />
             <Button kind="quiet" label="I have a backup" onPress={() => setRestoring(true)} />
           </View>
           <Txt size="small" tone="muted" center>
-            No account, no ads, no real bank. Everything stays on this device.
+            {account ? "No ads, no real bank. Everything stays on this device until you choose to make a family account." : "No account, no ads, no real bank. Everything stays on this device."}
           </Txt>
         </Page>
       </SafeAreaView>
       <Sheet open={restoring} onClose={() => setRestoring(false)} title="Restore a backup">
         {restoring && <Restore onDone={() => setRestoring(false)} />}
+      </Sheet>
+      <Sheet open={joining} onClose={() => setJoining(false)} title="Join our family">
+        {joining && <SignIn onDone={() => setJoining(false)} />}
       </Sheet>
       <ToastHost />
     </View>

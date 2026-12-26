@@ -12,6 +12,7 @@ import { View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { keepForOffline } from "./src/entry/offline";
 import { People } from "./src/entry/People";
+import { Waiting } from "./src/entry/Waiting";
 import { Welcome } from "./src/entry/Welcome";
 import { KidApp } from "./src/kid/KidApp";
 import { ParentApp } from "./src/parent/ParentApp";
@@ -46,26 +47,28 @@ const Blank = () => <View style={{ flex: 1, backgroundColor: grownupTheme.backgr
 
 /** Welcome, then "who's here?", then that person's side of the app. */
 function Places() {
-  const { ready, family, change } = useStore();
+  const { ready, family, link, remember } = useStore();
   const [place, setPlace] = useState<"people" | "kid" | "parent" | null>(null);
 
-  // Reopening goes straight back to the last kid. Never to the grown-up side, which sits behind the PIN.
+  // Reopening goes straight back to the last kid. Never to the grown-up side, which sits behind the PIN,
+  // except on a grown-up's own phone.
+  const first = link?.kidId ? "kid" : link?.mine ? "parent" : family?.lastKidId ? "kid" : "people";
+  const open = ready && !!family;
   useEffect(() => {
-    if (ready && place === null) setPlace(family?.lastKidId ? "kid" : "people");
-  }, [ready, place, family]);
-  useEffect(() => {
-    if (!family) setPlace((p) => (p === null ? p : "people"));
-  }, [family]);
+    setPlace((now) => (open ? (now ?? first) : null));
+  }, [open, first]);
 
-  if (!ready || place === null) return <Blank />;
-  if (!family) return <Welcome />;
+  if (!ready) return <Blank />;
+  if (!family) return link ? <Waiting /> : <Welcome />;
 
-  const kid = family.kids.find((k) => k.id === family.lastKidId);
+  const only = link?.kidId;
+  const kid = family.kids.find((k) => k.id === (only ?? family.lastKidId));
+  if (place === null) return <Blank />;
   if (place === "parent") return <ParentApp onLeave={() => setPlace("people")} />;
   if (place === "kid" && kid) {
     return (
       <KidProvider key={kid.id} kid={kid}>
-        <KidApp onSwitch={() => setPlace("people")} />
+        <KidApp onSwitch={only ? undefined : () => setPlace("people")} />
       </KidProvider>
     );
   }
@@ -73,7 +76,7 @@ function Places() {
     <People
       onParent={() => setPlace("parent")}
       onKid={(id) => {
-        change((f) => ({ ...f, lastKidId: id }));
+        remember(id);
         setPlace("kid");
       }}
     />

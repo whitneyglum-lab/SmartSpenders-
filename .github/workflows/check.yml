@@ -20,7 +20,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
+      - run: npm run build:server
       - run: npm run build:web
+        env:
+          # Made up. The browser tests answer it themselves, with the real server code.
+          EXPO_PUBLIC_FAMILY_URL: https://family.test/functions/v1/family
       - name: Install a browser
         run: |
           npm install --no-save --no-audit --no-fund playwright@1

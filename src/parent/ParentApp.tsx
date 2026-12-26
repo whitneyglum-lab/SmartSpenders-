@@ -1,30 +1,27 @@
 import React, { useState } from "react";
-import { Platform, View } from "react-native";
+import { View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { copyText, shareBackup } from "../entry/files";
-import { writeBackup } from "../domain/family";
-import { newKid } from "../domain/kid";
+import { SyncNote } from "../account/SyncNote";
+import { addKid } from "../domain/family";
 import { balances } from "../domain/ledger";
 import { fmt } from "../domain/money";
 import { goalSaved, inbox, mainGoal } from "../domain/selectors";
 import { ageNow } from "../domain/time";
 import type { Kid } from "../domain/types";
-import { KidProvider, useFamily, useStore } from "../state/AppState";
+import { KidProvider, useFamily, useMyName, useStore } from "../state/AppState";
 import { useTheme } from "../theme/ThemeContext";
 import { Bars } from "../ui/Bars";
 import { Button } from "../ui/Button";
-import { Card, Divider, Line, Pill, Row } from "../ui/Card";
-import { Field } from "../ui/Field";
+import { Card, Line, Pill, Row } from "../ui/Card";
 import { Page, Section } from "../ui/Page";
 import { ProgressBar } from "../ui/ProgressBar";
-import { Confirm, Sheet } from "../ui/Sheet";
+import { Sheet } from "../ui/Sheet";
 import { ToastHost } from "../ui/ToastHost";
 import { Txt } from "../ui/Txt";
 import { Inbox } from "./Inbox";
 import { KidDetail } from "./KidDetail";
 import { KidForm } from "./KidForm";
-import { NewPin } from "./PinPad";
-import { Restore } from "./Restore";
+import { SettingsSheet, type SettingsPage } from "./Settings";
 
 export function ParentApp({ onLeave }: { onLeave: () => void }) {
   const t = useTheme();
@@ -35,6 +32,7 @@ export function ParentApp({ onLeave }: { onLeave: () => void }) {
     <View style={{ flex: 1, backgroundColor: t.background }}>
       <Bars />
       <SafeAreaView style={{ flex: 1 }}>
+        <SyncNote />
         {kid ? (
           <KidProvider kid={kid}>
             <KidDetail key={kid.id} onBack={() => setKidId(null)} />
@@ -50,36 +48,42 @@ export function ParentApp({ onLeave }: { onLeave: () => void }) {
 
 function FamilyHome({ onOpen, onLeave }: { onOpen: (id: string) => void; onLeave: () => void }) {
   const family = useFamily();
-  const { change, say } = useStore();
-  const [sheet, setSheet] = useState<"kid" | "settings" | null>(null);
+  const { change, say, account, link } = useStore();
+  const name = useMyName();
+  const [adding, setAdding] = useState(false);
+  const [settings, setSettings] = useState<SettingsPage | null>(null);
   return (
-    <Page width={720} title={`Hi ${family.parentName}`} intro="Encourage, don't control. They'll learn more from the choice than the rule." action={<Button small kind="secondary" label="Done" onPress={onLeave} />}>
+    <Page width={720} title={`Hi ${name}`} intro="Encourage, don't control. They'll learn more from the choice than the rule." action={<Button small kind="secondary" label={link?.mine ? "Kids’ side" : "Done"} onPress={onLeave} />}>
       <Inbox kids={family.kids} />
       <Section title="Your kids">
         {family.kids.map((k) => (
           <KidCard key={k.id} kid={k} onOpen={() => onOpen(k.id)} />
         ))}
         <Row>
-          <Button style={{ flex: 1 }} kind="secondary" icon="plus" label="Add a kid" onPress={() => setSheet("kid")} />
-          <Button style={{ flex: 1 }} kind="secondary" icon="gear" label="Settings" accessibilityLabel="Family settings" onPress={() => setSheet("settings")} />
+          <Button style={{ flex: 1 }} kind="secondary" icon="plus" label="Add a kid" onPress={() => setAdding(true)} />
+          <Button style={{ flex: 1 }} kind="secondary" icon="gear" label="Settings" accessibilityLabel="Family settings" onPress={() => setSettings("list")} />
         </Row>
       </Section>
-      <Sheet open={sheet === "kid"} onClose={() => setSheet(null)} title="Add a kid">
-        {sheet === "kid" && (
+      {account && !link && !family.sample && (
+        <Card style={{ gap: 12 }}>
+          <Line emoji="📱" title="Approve from your own phone" detail="Make a free family account. You get your phone, they get their tablets, and everyone sees the same chores and money." />
+          <Button kind="secondary" label="Set it up" onPress={() => setSettings("account")} />
+        </Card>
+      )}
+      <Sheet open={adding} onClose={() => setAdding(false)} title="Add a kid">
+        {adding && (
           <KidForm
             submitLabel="Add them"
             onSubmit={(input) => {
-              if (change((f, ctx) => ({ ...f, kids: [...f.kids, newKid(input, ctx)] }))) {
-                setSheet(null);
+              if (change(addKid, input)) {
+                setAdding(false);
                 say(`${input.name} is in. They can set up their side from the family screen.`);
               }
             }}
           />
         )}
       </Sheet>
-      <Sheet open={sheet === "settings"} onClose={() => setSheet(null)} title="Family settings">
-        {sheet === "settings" && <Settings onClose={() => setSheet(null)} onLeave={onLeave} />}
-      </Sheet>
+      <SettingsSheet page={settings} go={setSettings} onLeave={onLeave} />
     </Page>
   );
 }
@@ -105,77 +109,5 @@ function KidCard({ kid, onOpen }: { kid: Kid; onOpen: () => void }) {
         </View>
       )}
     </Card>
-  );
-}
-
-function Settings({ onClose, onLeave }: { onClose: () => void; onLeave: () => void }) {
-  const family = useFamily();
-  const { change, replace, say } = useStore();
-  const [mode, setMode] = useState<"list" | "pin" | "restore">("list");
-  const [name, setName] = useState(family.parentName);
-  const [erasing, setErasing] = useState(false);
-
-  if (mode === "pin") {
-    return (
-      <NewPin
-        onDone={(pin) => {
-          if (change((f) => ({ ...f, pin }))) {
-            say("PIN saved.");
-            setMode("list");
-          }
-        }}
-      />
-    );
-  }
-  if (mode === "restore") {
-    return (
-      <Restore
-        onDone={() => {
-          onClose();
-          onLeave();
-        }}
-      />
-    );
-  }
-
-  const backup = writeBackup(family);
-  return (
-    <>
-      <Field label="What the kids call you" value={name} onChangeText={setName} maxLength={24} />
-      {name.trim() !== "" && name.trim() !== family.parentName && <Button small label="Save name" onPress={() => change((f) => ({ ...f, parentName: name.trim() })) && say("Saved.")} />}
-      <Divider />
-      <Row>
-        <View style={{ flex: 1 }}>
-          <Txt bold>Grown-up PIN</Txt>
-          <Txt size="small" tone="muted">
-            {family.pin ? "On" : "Off, so anyone can open this side"}
-          </Txt>
-        </View>
-        {family.pin && <Button small kind="quiet" label="Turn off" onPress={() => change((f) => ({ ...f, pin: null, pinResetAt: null }))} />}
-        <Button small kind="secondary" label={family.pin ? "Change" : "Set a PIN"} onPress={() => setMode("pin")} />
-      </Row>
-      <Divider />
-      <View style={{ gap: 10 }}>
-        <Txt bold>Backup</Txt>
-        <Txt size="small" tone="muted">
-          Everything lives on this device only. Nothing is sent anywhere, so a backup is the only copy. It's also how you move to a new phone.
-        </Txt>
-        <Row style={{ flexWrap: "wrap" }}>
-          <Button small label={Platform.OS === "web" ? "Save a file" : "Save or send"} onPress={() => shareBackup(backup)} />
-          {Platform.OS === "web" && <Button small kind="secondary" label="Copy as text" onPress={() => copyText(backup).then((ok) => say(ok ? "Copied. Paste it somewhere safe." : "Copying is blocked here. Save a file instead.", ok ? "good" : "bad"))} />}
-          <Button small kind="secondary" label="Restore" onPress={() => setMode("restore")} />
-        </Row>
-      </View>
-      <Divider />
-      <Button kind="danger" label={family.sample ? "Leave the sample family" : "Erase everything"} onPress={() => (family.sample ? replace(null) : setErasing(true))} />
-      <Confirm
-        open={erasing}
-        onClose={() => setErasing(false)}
-        title="Erase everything?"
-        body={`This deletes ${family.kids.length ? family.kids.map((k) => k.name).join(", ") + " and all their history" : "your family"} from this device. There's no copy anywhere else unless you saved a backup.`}
-        yes="Erase everything"
-        onYes={() => replace(null)}
-      />
-    </>
   );
 }

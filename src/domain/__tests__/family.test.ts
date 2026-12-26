@@ -72,12 +72,12 @@ describe("families from before goals had their own share", () => {
 
 describe("forgotten PIN", () => {
   test("clears a day later, so nobody can do it quietly", () => {
-    const asked = requestPinReset(family(), NOW);
+    const asked = requestPinReset(family(), {}, ctx(NOW));
     expect(tick(asked, ctx(NOW + DAY - 1)).pin).toBe("4821");
     expect(tick(asked, ctx(NOW + DAY))).toMatchObject({ pin: null, pinResetAt: null });
   });
   test("can be cancelled", () => {
-    const f = cancelPinReset(requestPinReset(family(), NOW));
+    const f = cancelPinReset(requestPinReset(family(), {}, ctx(NOW)));
     expect(tick(f, ctx(NOW + 2 * DAY)).pin).toBe("4821");
   });
 });
@@ -114,5 +114,15 @@ describe("sample family", () => {
     expect(dueReflections(kid, NOW).length).toBeGreaterThan(0);
     expect(inbox(kid).length).toBeGreaterThan(0);
     expect(kid.nextPaydayAt).toBeGreaterThan(NOW);
+  });
+});
+
+describe("paydays on two devices", () => {
+  test("come out exactly the same, so neither one counts twice", () => {
+    const f = family();
+    const later = NOW + 20 * DAY;
+    expect(tick(f, ctx(later))).toEqual(tick(f, ctx(later)));
+    const ids = tick(f, ctx(later)).kids[0].ledger.map((e) => e.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

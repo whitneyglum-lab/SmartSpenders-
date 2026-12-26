@@ -23,7 +23,7 @@ export function ShowWork({ opp, onClose }: { opp: Opportunity | null; onClose: (
 
 function Form({ opp, onClose }: { opp: Opportunity; onClose: () => void }) {
   const { act } = useKid();
-  const { say } = useStore();
+  const { say, link } = useStore();
   const [picture, setPicture] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [earned, setEarned] = useState<Cents | null>(null);
@@ -77,7 +77,7 @@ function Form({ opp, onClose }: { opp: Opportunity; onClose: () => void }) {
         {!picture && !opp.needsPhoto && <Button kind="secondary" label="Send without a photo" disabled={!canSend} onPress={send} />}
       </View>
       <Txt size="small" tone="muted">
-        Photos stay on this device, and they're deleted once your grown-up answers.
+        {link ? "Only you and your grown-ups can see your photos" : "Photos stay on this device"}, and they're deleted once your grown-up answers.
       </Txt>
     </>
   );

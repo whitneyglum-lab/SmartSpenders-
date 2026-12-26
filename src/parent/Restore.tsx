@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Platform } from "react-native";
 import { pickTextFile } from "../entry/files";
-import { readBackup } from "../domain/family";
+import { readBackup, restoreFamily } from "../domain/family";
 import { RuleError } from "../domain/rules";
 import type { Family } from "../domain/types";
 import { useStore } from "../state/AppState";
@@ -12,7 +12,7 @@ import { Txt } from "../ui/Txt";
 
 /** Reads a backup, shows what's in it, and only then replaces anything. */
 export function Restore({ onDone }: { onDone: () => void }) {
-  const { family, replace, say } = useStore();
+  const { family, link, replace, change, say } = useStore();
   const [text, setText] = useState("");
   const [found, setFound] = useState<Family | null>(null);
 
@@ -33,11 +33,12 @@ export function Restore({ onDone }: { onDone: () => void }) {
           <Txt bold>{found.parentName}'s family</Txt>
           <Txt tone="muted">{names || "No kids added yet"}</Txt>
         </Card>
-        <Txt>{family ? "This replaces everything on this device now. " : ""}Backups leave out the PIN, so set a new one afterward.</Txt>
+        <Txt>{link ? "This replaces what your family has now, on every device." : `${family ? "This replaces everything on this device now. " : ""}Backups leave out the PIN, so set a new one afterward.`}</Txt>
         <Button
           label="Use this backup"
           onPress={() => {
-            replace(found);
+            if (!link) replace({ ...found, lastKidId: null });
+            else if (!change(restoreFamily, { family: found })) return;
             onDone();
           }}
         />

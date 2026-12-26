@@ -1,7 +1,8 @@
 import { need } from "./rules";
 import { nextWeekday } from "./time";
 import { ownVault } from "./selectors";
-import type { Cents, Ctx, Kid, View } from "./types";
+import type { SkinId } from "../theme/skins";
+import type { Cents, Ctx, Dream, Kid, View } from "./types";
 
 export type NewKid = Pick<Kid, "name" | "age" | "weekly" | "payday"> & Partial<Pick<Kid, "avatar" | "match" | "vaultRate">>;
 
@@ -13,7 +14,7 @@ export function newKid(input: NewKid, ctx: Ctx): Kid {
     onboarded: false,
     ageSetAt: ctx.now,
     createdAt: ctx.now,
-    nextPaydayAt: nextWeekday(ctx.now, input.payday),
+    nextPaydayAt: nextWeekday(ctx.now, input.payday, ctx.zone),
     split: { goal: 60, spend: 20, give: 10, vault: 10 },
     vaultRate: 5,
     vaultCarry: 0,
@@ -62,8 +63,17 @@ export function updateKid(kid: Kid, patch: KidPatch, ctx: Ctx): Kid {
     ...(vaultMatch && { vaultMatch: { ...vaultMatch, upTo: kid.vaultMatch.percent > 0 ? kid.vaultMatch.upTo : ownVault(kid) } }),
     ...(patch.name !== undefined && { name: patch.name.trim() }),
     ...(patch.age !== undefined && { ageSetAt: ctx.now }),
-    ...(patch.payday !== undefined && patch.payday !== kid.payday && { nextPaydayAt: nextWeekday(ctx.now, patch.payday) }),
+    ...(patch.payday !== undefined && patch.payday !== kid.payday && { nextPaydayAt: nextWeekday(ctx.now, patch.payday, ctx.zone) }),
   };
 }
 
-export const setView = (kid: Kid, a: { view: View }): Kid => ({ ...kid, view: a.view });
+export function setView(kid: Kid, a: { view: View }): Kid {
+  need(a.view === "game" || a.view === "regular", "Pick Game or Regular.");
+  return { ...kid, view: a.view };
+}
+
+export const setQuiet = (kid: Kid, a: { quiet: boolean }): Kid => ({ ...kid, quiet: !!a.quiet });
+
+export const setLook = (kid: Kid, { avatar = kid.avatar, skin = kid.skin }: { avatar?: string; skin?: SkinId }): Kid => ({ ...kid, avatar, skin });
+
+export const setDream = (kid: Kid, { title, emoji, age }: Dream): Kid => ({ ...kid, dream: { title, emoji, age } });

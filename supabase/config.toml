@@ -1,0 +1,26 @@
+# Settings for the Supabase command line tool. `npx supabase start` runs all of this on your own computer.
+project_id = "smartspenders"
+
+[db]
+major_version = 17
+
+# Not used, so not started.
+[realtime]
+enabled = false
+[storage]
+enabled = false
+[studio]
+enabled = false
+[local_smtp]
+enabled = false
+[analytics]
+enabled = false
+
+[auth]
+# Grown-ups sign up through functions/family, which checks more than Supabase would.
+enable_signup = false
+minimum_password_length = 8
+
+[functions.family]
+# Devices have their own keys, checked in server/family.ts.
+verify_jwt = false

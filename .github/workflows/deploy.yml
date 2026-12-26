@@ -44,15 +44,11 @@ jobs:
         env:
           EXPO_OFFLINE: "1"
           CI: "true"
-        run: npx expo export --platform web --output-dir dist
+        run: npm run build:web
 
       - name: Post-process
         run: |
-          touch dist/.nojekyll
-          if [ -d "dist/_expo" ]; then
-            mv dist/_expo dist/expo
-            find dist -name '*.html' -exec sed -i 's|/_expo/|/expo/|g' {} \;
-          fi
+          touch dist/.nojekyll # Without this, folders that start with _ aren't served.
           cp dist/index.html dist/404.html
 
       - name: Configure Pages

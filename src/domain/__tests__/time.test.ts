@@ -31,3 +31,24 @@ test("ageNow has a birthday every year", () => {
   expect(ageNow(kid, NOW + 364 * DAY)).toBe(8);
   expect(ageNow(kid, NOW + 366 * DAY)).toBe(9);
 });
+
+describe("in the family's own time zone, wherever the server is", () => {
+  const zone = "America/Los_Angeles";
+  const at = (iso: string) => new Date(iso).getTime();
+  const iso = (ms: number) => new Date(ms).toISOString();
+
+  test("Friday evening in California is not Saturday yet", () =>
+    // 6pm Friday there, already 2am Saturday in London.
+    expect(iso(nextWeekday(at("2026-01-10T02:00:00Z"), 6, zone))).toBe("2026-01-10T08:00:00.000Z"));
+  test("a week later is the same time of day when the clocks go forward", () =>
+    expect(iso(addDays(at("2026-03-07T08:00:00Z"), 7, zone))).toBe("2026-03-14T07:00:00.000Z"));
+  test("and when they go back", () =>
+    expect(iso(addDays(at("2026-10-31T07:00:00Z"), 7, zone))).toBe("2026-11-07T08:00:00.000Z"));
+  test("across the end of a month and year", () =>
+    expect(iso(addDays(at("2026-12-28T08:00:00Z"), 7, zone))).toBe("2027-01-04T08:00:00.000Z"));
+  test("agrees with the device's own zone", () => {
+    const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    expect(nextWeekday(NOW, 6, here)).toBe(nextWeekday(NOW, 6));
+    expect(addDays(NOW, 90, here)).toBe(addDays(NOW, 90));
+  });
+});

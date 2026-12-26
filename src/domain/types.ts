@@ -212,4 +212,4 @@ export type Family = {
 };
 
 /** Passed to every rule so they stay pure and testable. */
-export type Ctx = { now: number; id: () => string };
+export type Ctx = { now: number; id: () => string; /** The family's time zone. Left out on their own devices, which are already in it. */ zone?: string };

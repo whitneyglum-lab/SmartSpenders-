@@ -1,10 +1,12 @@
 // Lives through two weeks with a made-up family in a real browser, checking the money at every step.
-//   npx expo export --platform web --output-dir dist && npm run e2e
+//   EXPO_PUBLIC_FAMILY_URL=https://family.test/functions/v1/family npm run build:web && npm run e2e
+// The address is made up: the browser's requests to it are answered by the real server code, running in here.
 // ONLY=photo runs just the stories with that in their name.
 // SITE_URL=https://... runs it against a deployed site instead. SHOTS=dir also saves screenshots.
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
+import { connect, familyServer } from "./family-server.mjs";
 import { serve } from "./serve.mjs";
 
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -32,7 +34,9 @@ async function open(browser, { width = 390, height = 844, at, url = site.url, mo
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
   page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
-  page.on("console", (m) => ["error", "warning"].includes(m.type()) && !MACHINE.test(m.text()) && problems.push(`console ${m.type()}: ${m.text()}`));
+  // The browser notes every "no" from the family server, and every try without a signal. The stories cause those on purpose.
+  const expected = (m) => MACHINE.test(m.text()) || (m.text().startsWith("Failed to load resource") && m.location().url.includes("/functions/v1/family"));
+  page.on("console", (m) => ["error", "warning"].includes(m.type()) && !expected(m) && problems.push(`console ${m.type()}: ${m.text()}`));
   if (at) await page.clock.install({ time: at });
   await page.goto(url);
   return page;
@@ -61,6 +65,8 @@ function hands(page) {
       await h.tap("Switch person"); // It reopens on whoever was here last.
       await h.see("Who's here?");
     },
+    /** Lets a device check in with the family, which it does every ten seconds. */
+    beat: () => page.clock.fastForward(11_000),
     shot: async (name) => shots && page.screenshot({ path: `${shots}/${name}.png` }),
     /** What the grown-up is told they're holding, in cents, straight off the screen. */
     holding: async () => {
@@ -87,7 +93,7 @@ async function story(name, options, run) {
   let step = "opening the app";
   const did = (what) => (step = what);
   try {
-    await run(h, did);
+    await run(h, did, browser);
     console.log(`ok    ${name} (${took()})`);
   } catch (e) {
     problems.push(`${name}: after "${step}": ${e.message.split("\n").slice(0, 6).join("\n      ")}`);
@@ -112,6 +118,12 @@ const parentDone = async (h) => {
 };
 
 async function setUp(h, did) {
+  await startFamily(h, did);
+  await h.tap("Maya");
+  await kidSetup(h, did);
+}
+
+async function startFamily(h, did) {
   await h.tap("Set up our family");
   await h.type("What do the kids call you?", "Mom");
   await h.tap("Next");
@@ -129,8 +141,9 @@ async function setUp(h, did) {
   await h.tap("Create our family");
   await h.see("Who's here?");
   did("creating the family");
+}
 
-  await h.tap("Maya");
+async function kidSetup(h, did) {
   await h.see(/Hi Maya!/);
   await h.tap("Next");
   await h.pick("Nature");
@@ -153,6 +166,16 @@ async function setUp(h, did) {
   await h.see("$40 to go");
   did("the kid's setup");
 }
+
+/** Nothing on a screen may be wider than the screen. */
+const fitter = (h) => async (where) => {
+  const over = await h.page.evaluate(() =>
+    [...document.querySelectorAll("#root *, [role=dialog] *")].filter((e) => {
+      const r = e.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && (r.right > innerWidth + 1 || r.left < -1);
+    }).map((e) => e.textContent.slice(0, 60)));
+  assert.deepEqual(over, [], `${where} is wider than the screen`);
+};
 
 const WEDNESDAY = new Date(2026, 0, 7, 16, 0); // Payday is Saturday.
 
@@ -495,6 +518,166 @@ await Promise.all([
     await h.page.locator("canvas").waitFor();
   }),
 
+  story("a family with an account, on three devices", { at: WEDNESDAY }, async (tablet, did, browser) => {
+    const server = await familyServer(WEDNESDAY);
+    await connect(tablet.page.context(), server);
+    const another = async (size) => {
+      const page = await open(browser, { at: WEDNESDAY, ...size });
+      return Object.assign(hands(page), { net: await connect(page.context(), server) });
+    };
+
+    // The shared tablet already has a family. It becomes an account.
+    await startFamily(tablet, did);
+    await asParent(tablet);
+    await tablet.see("Approve from your own phone");
+    await tablet.shot("account-offer");
+    await tablet.tap("Set it up");
+    await tablet.type("Email", "mom@example.com");
+    await tablet.type("Password", "short");
+    await tablet.pick("Shared with the kids");
+    await tablet.tap("Create our account");
+    await tablet.see(/at least 8 characters\.$/);
+    await tablet.type("Password", "correct horse");
+    await tablet.shot("account-new");
+    await tablet.tap("Create our account");
+    await tablet.sheet("Devices");
+    await tablet.see(/Mom, Computer/);
+    did("making an account");
+
+    // The grown-up's own phone.
+    const phone = await another();
+    await phone.tap("Join our family");
+    await phone.pick("With email");
+    await phone.type("Email", "Mom@Example.com");
+    await phone.type("Password", "wrong horse");
+    await phone.pick("Just mine");
+    await phone.tap("Sign in");
+    await phone.see("That email and password don't go together.");
+    await phone.type("Password", "correct horse");
+    await phone.shot("account-sign-in");
+    await phone.tap("Sign in");
+    await phone.see("Hi Mom"); // No PIN on your own phone.
+    did("signing in on a phone");
+
+    // Maya's own tablet, with a code.
+    await phone.tap("Family settings");
+    await phone.shot("account-settings");
+    await phone.tap("Devices");
+    await phone.see(/Mom, Computer/);
+    await phone.tap("Connect a device");
+    await phone.pick("Maya");
+    await phone.shot("account-connect");
+    await phone.tap("Get a code");
+    const code = await phone.page.getByText(/^[A-Z]{4}-[A-Z]{4}$/).innerText();
+    await phone.shot("account-code");
+    const maya = await another();
+    await maya.tap("Join our family");
+    await maya.type("Code", code.toLowerCase().replace("-", " "));
+    await maya.shot("account-join");
+    await maya.tap("Join");
+    await kidSetup(maya, did);
+    assert.equal(await maya.page.getByRole("button", { name: "Switch person" }).count(), 0, "a kid's own device has nobody to switch to");
+    await phone.page.clock.fastForward(4000);
+    await phone.see("Connected.");
+    await phone.shot("account-devices");
+    await phone.tap("Close");
+    await phone.closed();
+    did("connecting a kid's tablet with a code");
+
+    // The whole point: a chore with a photo, approved from a phone in another room.
+    await phone.tap("Open Maya");
+    await phone.pick("Chores");
+    await phone.tap("Post a chore or challenge");
+    await phone.type("What's the challenge?", "Sweep the porch");
+    await phone.type("Pays", "10");
+    await phone.pick("Photo needed");
+    await phone.tap("Post it for Maya");
+    await phone.closed();
+    await maya.beat();
+    await maya.tab("Earn");
+    await maya.tap("I'll do it: Sweep the porch");
+    await maya.tap("Show it's done");
+    const [chooser] = await Promise.all([maya.page.waitForEvent("filechooser"), maya.tap("Add a photo")]);
+    await chooser.setFiles("assets/icon.png");
+    await maya.tap("Send to my grown-up");
+    await maya.closed();
+    await maya.see("$10 once it's confirmed");
+    did("sending a photo from the tablet");
+    await phone.tap("Back to family");
+    await phone.beat();
+    await phone.see("Needs you (1)");
+    await phone.page.getByLabel("Maya's photo of Sweep the porch").waitFor();
+    await phone.shot("account-approve");
+    await phone.tap("Approve $10");
+    await phone.see("$10 split up for Maya.");
+    await maya.beat();
+    await maya.tab("Home");
+    await maya.see("$34 to go");
+    did("approving from the phone");
+
+    // On the bus, with no signal.
+    maya.net.up = false;
+    await maya.tap("Buy something");
+    await maya.type("What is it?", "Stickers");
+    await maya.type("How much?", "2");
+    await maya.tap("I already bought it");
+    await maya.see("Enjoy it!");
+    await maya.tap("Done");
+    await maya.closed();
+    await maya.see("What you did is saved here and will send itself.");
+    await maya.shot("account-offline");
+    await maya.page.reload();
+    await maya.see("What you did is saved here and will send itself.");
+    maya.net.up = true;
+    await maya.beat();
+    await maya.gone("What you did is saved here and will send itself.");
+    await phone.beat();
+    await phone.tap("Open Maya");
+    assert.deepEqual(await phone.holding(), { goals: 600, fun: 0, give: 100, vault: 100 });
+    did("spending with no signal");
+
+    // The shared tablet kept up too, and still keeps its PIN.
+    await tablet.beat();
+    await tablet.tap("Close");
+    await tablet.closed();
+    await tablet.tap("Done");
+    await asParent(tablet, "Maya");
+    assert.deepEqual(await tablet.holding(), { goals: 600, fun: 0, give: 100, vault: 100 });
+    did("the shared tablet keeping up");
+
+    // A lost tablet, a new password, and leaving for good.
+    await phone.tap("Back to family");
+    await phone.tap("Family settings");
+    await phone.tap("Devices");
+    await phone.tap("Remove Maya, Computer");
+    await phone.tap("Remove it");
+    await phone.see("Removed.");
+    await maya.beat();
+    await maya.see("Kids who think before they spend.");
+    await maya.see(/isn't connected to the family any more/);
+    assert.equal(await maya.page.evaluate(() => Object.keys(localStorage).length), 0, "nothing is left on a removed device");
+    did("removing a lost tablet");
+    await phone.tap("Close");
+    await phone.closed();
+    await phone.tap("Family settings");
+    await phone.tap("Change password");
+    await phone.type("Password now", "correct horse");
+    await phone.type("New password", "battery staple");
+    await phone.tap("Change it");
+    await phone.see(/^Password changed/);
+    await phone.tap("Delete our account and everything in it");
+    await phone.type("Password", "correct horse");
+    await phone.tap("Delete everything");
+    await phone.see("That email and password don't go together.");
+    await phone.type("Password", "battery staple");
+    await phone.tap("Delete everything");
+    await phone.see("Kids who think before they spend.");
+    await tablet.beat();
+    await tablet.see("Kids who think before they spend.");
+    did("deleting the account");
+    await server.close();
+  }),
+
   story("a forgotten PIN takes a day to clear", { at: WEDNESDAY }, async (h, did) => {
     await setUp(h, did);
     await h.tap("Switch person");
@@ -550,15 +733,53 @@ await Promise.all([
     await h.see(/Summer skate camp moves .* farther away/);
   }),
 
+  story("small phone, the account screens fit too", { width: 320, height: 568, at: WEDNESDAY }, async (h, did) => {
+    const fits = fitter(h);
+    const server = await familyServer(WEDNESDAY);
+    await connect(h.page.context(), server);
+    await h.tap("Join our family");
+    await fits("Joining with a code");
+    await h.pick("With email");
+    await fits("Joining with email");
+    await h.shot("small-sign-in");
+    await h.tap("Close");
+    await h.closed();
+    await startFamily(h, did);
+    await asParent(h);
+    await fits("The offer of an account");
+    await h.tap("Set it up");
+    await h.type("Email", "a.rather.long.name.for.an.address@example.com");
+    await h.type("Password", "correct horse");
+    await h.pick("Shared with the kids");
+    await fits("Making an account");
+    await h.tap("Create our account");
+    await h.see(/Mom, Computer/);
+    await fits("The devices");
+    await h.tap("Connect a device");
+    await h.pick("Me");
+    await fits("Connecting my phone");
+    await h.shot("small-me");
+    await h.pick("Another grown-up");
+    await h.type("What do the kids call them?", "Dad");
+    await h.tap("Get a code");
+    await h.see(/^[A-Z]{4}-[A-Z]{4}$/);
+    await fits("A code");
+    await h.shot("small-code");
+    await h.tap("Done");
+    await h.tap("Close");
+    await h.closed();
+    await h.tap("Family settings");
+    await fits("Settings");
+    await h.shot("small-settings");
+    await h.tap("Sign out");
+    await h.sheet("Sign out?");
+    await h.tap("Sign out");
+    await h.see("Kids who think before they spend.");
+    await server.close();
+  }),
+
   story("small phone, nothing hangs off the side", { width: 320, height: 568 }, async (h, did) => {
-    const fits = async (where) => {
-      const over = await h.page.evaluate(() =>
-        [...document.querySelectorAll("#root *")].filter((e) => {
-          const r = e.getBoundingClientRect();
-          return r.width > 0 && r.height > 0 && (r.right > innerWidth + 1 || r.left < -1);
-        }).map((e) => e.textContent.slice(0, 60)));
-      assert.deepEqual(over, [], `${where} is wider than the screen`);
-    };
+    const fits = fitter(h);
     await fits("Welcome");
     await h.tap("Look around with a sample family");
     await fits("Who's here");

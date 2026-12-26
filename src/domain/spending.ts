@@ -59,8 +59,8 @@ export function dropWait(kid: Kid, a: { id: string }): Kid {
 }
 
 export function reflect(kid: Kid, a: { id: string } & Omit<Reflection, "at">, ctx: Ctx): Kid {
-  const { id, note, ...answers } = a;
+  const { id, note, happiness, again, worthIt } = a;
   find(kid.purchases, id);
-  const reflection: Reflection = { ...answers, at: ctx.now, ...(note?.trim() && { note: note.trim() }) };
+  const reflection: Reflection = { happiness, again, worthIt, at: ctx.now, ...(note?.trim() && { note: note.trim() }) };
   return { ...kid, purchases: patchIn(kid.purchases, id, { reflection }) };
 }

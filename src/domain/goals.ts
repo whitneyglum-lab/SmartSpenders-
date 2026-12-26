@@ -11,16 +11,20 @@ function checkGoal(g: GoalInput) {
   need(Number.isSafeInteger(g.target) && g.target > 0, "How much does it cost?");
 }
 
+/** Copies only what a kid gets to choose about a goal. */
+const chosen = ({ title, emoji, target, category, visual }: GoalInput): GoalInput => ({ title: title.trim(), emoji, target, category, visual });
+
 export function addGoal(kid: Kid, input: GoalInput, ctx: Ctx): Kid {
   checkGoal(input);
-  const goal: Goal = { ...input, title: input.title.trim(), id: ctx.id(), createdAt: ctx.now, matchedUpTo: 0, bonusPaid: false };
+  const goal: Goal = { ...chosen(input), id: ctx.id(), createdAt: ctx.now, matchedUpTo: 0, bonusPaid: false };
   return { ...kid, goals: [...kid.goals, goal] };
 }
 
 export function editGoal(kid: Kid, a: { goalId: string; patch: Partial<GoalInput> }, _ctx: Ctx): Kid {
   const goal = openGoal(kid, a.goalId);
-  checkGoal({ ...goal, ...a.patch });
-  return { ...kid, goals: patchIn<Goal>(kid.goals, goal.id, a.patch) };
+  const next = { ...goal, ...a.patch };
+  checkGoal(next);
+  return { ...kid, goals: patchIn<Goal>(kid.goals, goal.id, chosen(next)) };
 }
 
 function openGoal(kid: Kid, id: string): Goal {

@@ -1,13 +1,13 @@
 import React, { useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { SyncNote } from "../account/SyncNote";
 import { AVATARS } from "../content/kid";
 import type { GoalInput } from "../domain/goals";
+import { setLook } from "../domain/kid";
 import { dueReflections, tierFor } from "../domain/selectors";
 import { ageNow } from "../domain/time";
-import type { Kid } from "../domain/types";
 import { useKid } from "../state/AppState";
-import type { SkinId } from "../theme/skins";
 import { ThemeProvider, useTheme } from "../theme/ThemeContext";
 import { buildTheme } from "../theme/tiers";
 import { Bars } from "../ui/Bars";
@@ -45,7 +45,8 @@ export type KidNav = {
   give: () => void;
 };
 
-export function KidApp({ onSwitch }: { onSwitch: () => void }) {
+/** `onSwitch` is left out on a kid's very own device. */
+export function KidApp({ onSwitch }: { onSwitch?: () => void }) {
   const { kid, now } = useKid();
   const tier = tierFor(ageNow(kid, now));
   const theme = useMemo(() => buildTheme(tier, kid.skin), [tier, kid.skin]);
@@ -54,6 +55,7 @@ export function KidApp({ onSwitch }: { onSwitch: () => void }) {
       <Bars />
       <View style={{ flex: 1, backgroundColor: theme.background }}>
         <SafeAreaView style={{ flex: 1 }} edges={["top", "left", "right"]}>
+          <SyncNote />
           {kid.onboarded ? <Tabs onSwitch={onSwitch} /> : <Setup />}
         </SafeAreaView>
         <ToastHost />
@@ -62,7 +64,7 @@ export function KidApp({ onSwitch }: { onSwitch: () => void }) {
   );
 }
 
-function Tabs({ onSwitch }: { onSwitch: () => void }) {
+function Tabs({ onSwitch }: { onSwitch?: () => void }) {
   const { kid, now } = useKid();
   const [tab, setTab] = useState<TabId>("home");
   const [goalId, setGoalId] = useState<string | null>(null);
@@ -93,7 +95,7 @@ function Tabs({ onSwitch }: { onSwitch: () => void }) {
   );
 }
 
-function Header({ onSwitch }: { onSwitch: () => void }) {
+function Header({ onSwitch }: { onSwitch?: () => void }) {
   const t = useTheme();
   const { kid } = useKid();
   const [look, setLook] = useState(false);
@@ -106,7 +108,7 @@ function Header({ onSwitch }: { onSwitch: () => void }) {
           </View>
           <Txt size="heading">{kid.name}</Txt>
         </Pressable>
-        <Button small kind="secondary" label="Switch" accessibilityLabel="Switch person" onPress={onSwitch} />
+        {onSwitch && <Button small kind="secondary" label="Switch" accessibilityLabel="Switch person" onPress={onSwitch} />}
       </View>
       <Sheet open={look} onClose={() => setLook(false)} title="Your look">
         {look && <Look />}
@@ -114,8 +116,6 @@ function Header({ onSwitch }: { onSwitch: () => void }) {
     </View>
   );
 }
-
-const setLook = (kid: Kid, look: { avatar?: string; skin?: SkinId }): Kid => ({ ...kid, ...look });
 
 function Look() {
   const { kid, now, act } = useKid();

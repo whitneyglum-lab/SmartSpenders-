@@ -16,10 +16,10 @@ export function runPaydays(kid: Kid, ctx: Ctx): Kid {
   let weeks = 0;
   while (next.nextPaydayAt <= ctx.now && weeks < MAX_CATCH_UP_WEEKS) {
     next = onePayday(next, { ...ctx, now: next.nextPaydayAt });
-    next = { ...next, nextPaydayAt: addDays(next.nextPaydayAt, 7) };
+    next = { ...next, nextPaydayAt: addDays(next.nextPaydayAt, 7, ctx.zone) };
     weeks++;
   }
-  if (next.nextPaydayAt <= ctx.now) next = { ...next, nextPaydayAt: nextWeekday(ctx.now, next.payday) };
+  if (next.nextPaydayAt <= ctx.now) next = { ...next, nextPaydayAt: nextWeekday(ctx.now, next.payday, ctx.zone) };
 
   const posted = next.ledger.slice(before);
   if (posted.length === 0) return next;
