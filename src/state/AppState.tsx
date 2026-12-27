@@ -16,8 +16,8 @@ import { createSync, LINK_KEY, type Link } from "./sync";
 
 const storage = createStorage(AsyncStorage);
 
-/** Where the family server is. Without one, there are no accounts and every family stays on its own device. */
-const FAMILY_URL = process.env.EXPO_PUBLIC_FAMILY_URL;
+/** Where the family server is. Not a secret. Set to nothing, there are no accounts and every family stays on its own device. */
+const FAMILY_URL = process.env.EXPO_PUBLIC_FAMILY_URL ?? "https://kurijqemcpchdlysnoly.supabase.co/functions/v1/family";
 
 let counter = 0;
 const newId = () => `${Date.now().toString(36)}-${(counter++).toString(36)}-${Math.random().toString(36).slice(2, 8)}`;

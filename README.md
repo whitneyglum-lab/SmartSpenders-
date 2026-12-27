@@ -75,30 +75,28 @@ That address is made up: the tests answer it with the real server code and an in
 
 `.github/workflows/deploy.yml` publishes `main` to GitHub Pages. Turn that on once, under **Settings → Pages → Source → GitHub Actions**. From there it can be added to a phone's home screen, where it opens full screen and works without a connection.
 
-## Turning on family accounts
+## The family server
 
-Accounts need a server. It's one function and five tables on [Supabase](https://supabase.com), and the free plan is enough to start. Until this is done, the app simply doesn't offer accounts.
+Accounts run on [Supabase](https://supabase.com): one function and five tables, in the project named SmartSpenders. The app finds it through `FAMILY_URL` in `src/state/AppState.tsx`. Build with `EXPO_PUBLIC_FAMILY_URL=` (set to nothing) for an app without accounts.
 
-1. Make a project at supabase.com. Its reference is the first part of its address, `https://<ref>.supabase.co`.
-2. Send it the tables, settings and function:
-   ```bash
-   npx supabase login
-   npx supabase link --project-ref <ref>
-   npx supabase db push && npx supabase config push
-   npm run build:server && npx supabase functions deploy family --use-api
-   ```
-3. Tell the app where it is, in a file named `.env`. This address isn't a secret, so commit it.
-   ```
-   EXPO_PUBLIC_FAMILY_URL=https://<ref>.supabase.co/functions/v1/family
-   ```
-4. Check it. This makes a family, uses it from three devices, and deletes it again:
-   ```bash
-   FAMILY_URL=https://<ref>.supabase.co/functions/v1/family npx vitest run live
-   ```
+After changing anything in `server/` or in the money rules in `src/domain/`, send it the new version:
+
+```bash
+npx supabase login && npx supabase link --project-ref kurijqemcpchdlysnoly   # once
+npx supabase db push                                                          # only if the tables changed
+npm run build:server && npx supabase functions deploy family --use-api
+```
+
+Commit the built `supabase/functions/family/server.js` along with it. Then check the live one. This makes a family, uses it from three devices, and deletes it again:
+
+```bash
+FAMILY_URL=https://kurijqemcpchdlysnoly.supabase.co/functions/v1/family npx vitest run live
+```
 
 Good to know:
 
 - **It stops at 50 families.** Set `MOST_FAMILIES` on the function to change that.
+- **The free plan goes to sleep** when hardly anyone uses the app for a week. Supabase emails a warning first, and one click in its dashboard wakes it up with everything still there.
 - **Forgotten passwords** can't be emailed yet. Set a new one in the Supabase dashboard, under Authentication.
 - **Before inviting other people's families,** have a lawyer look at the privacy rules for children's apps. In the US that's COPPA.
 

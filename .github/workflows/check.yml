@@ -20,7 +20,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build:server
+      - name: The built server matches its source
+        run: npm run build:server && git diff --exit-code supabase/functions/family/server.js
       - run: npm run build:web
         env:
           # Made up. The browser tests answer it themselves, with the real server code.

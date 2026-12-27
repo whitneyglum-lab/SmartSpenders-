@@ -5,7 +5,7 @@ import { ctx, makeKid } from "../../src/domain/__tests__/helpers";
 import type { Family } from "../../src/domain/types";
 import { createServer, type Accounts, type Db } from "../family";
 
-const SCHEMA = readFileSync("supabase/migrations/20261226000000_family_accounts.sql", "utf8");
+const SCHEMA = readFileSync("supabase/migrations/20261227184658_family_accounts.sql", "utf8");
 
 /** A real Postgres, in memory, with the same tables as the live one. */
 export async function testDb() {
