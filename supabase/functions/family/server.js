@@ -378,7 +378,10 @@ function closeGoal(kid, a, ctx) {
 }
 
 // src/domain/kid.ts
+var MAX_AGE = 18;
+var needAge = (age) => need(Number.isInteger(age) && age >= 0 && age <= MAX_AGE, `Ages go up to ${MAX_AGE}, in whole years.`);
 function newKid(input, ctx) {
+  needAge(input.age);
   return {
     id: ctx.id(),
     avatar: "\u{1F98A}",
@@ -410,11 +413,9 @@ function newKid(input, ctx) {
     ...input
   };
 }
-var MIN_AGE = 5;
-var MAX_AGE = 18;
 function updateKid(kid, patch, ctx) {
   if (patch.name !== void 0) need(patch.name.trim(), "Add a name.");
-  if (patch.age !== void 0) need(Number.isInteger(patch.age) && patch.age >= MIN_AGE && patch.age <= MAX_AGE, `SmartSpenders is made for ages ${MIN_AGE} to ${MAX_AGE}.`);
+  if (patch.age !== void 0) needAge(patch.age);
   if (patch.split) need(patch.split.goal + patch.split.spend + patch.split.give + patch.split.vault === 100, "The four parts need to add up to 100%.");
   const { vaultMatch, ...rest } = patch;
   if (vaultMatch) {

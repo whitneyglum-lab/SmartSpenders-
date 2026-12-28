@@ -1,7 +1,7 @@
 {
   "name": "SmartSpenders",
   "short_name": "SmartSpenders",
-  "description": "A family money app for ages 5 to 18.",
+  "description": "A family money app for kids of any age, up to 18.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",

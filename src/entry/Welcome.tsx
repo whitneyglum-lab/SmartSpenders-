@@ -40,7 +40,7 @@ export function Welcome() {
               <Txt size="title" style={{ color: "#FFFFFF", fontSize: 34, lineHeight: 39 }}>
                 Kids who think before they spend.
               </Txt>
-              <Txt style={{ color: "#DDEFE8", fontSize: 16, lineHeight: 24 }}>A family money app for ages 5 to 18. They save for real dreams, earn by being useful, and look back at what was worth it.</Txt>
+              <Txt style={{ color: "#DDEFE8", fontSize: 16, lineHeight: 24 }}>A family money app for kids of any age, up to 18. They save for real dreams, earn by being useful, and look back at what was worth it.</Txt>
             </View>
             <Row gap={0} style={{ justifyContent: "space-between", alignItems: "flex-end", marginBottom: -6 }}>
               <Jar level={0.75} color="#E9743C" size={98} />

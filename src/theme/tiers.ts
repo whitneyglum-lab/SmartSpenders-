@@ -167,4 +167,4 @@ export function buildTheme(tier: TierId, skinId: SkinId): Theme {
 
 export const grownupTheme = finish(BASES.grownup);
 
-export const TIER_AGES: Record<TierId, string> = { littles: "Ages 5–8", tweens: "Ages 9–12", teens: "Ages 13–18" };
+export const TIER_AGES: Record<TierId, string> = { littles: "Ages 8 and under", tweens: "Ages 9–12", teens: "Ages 13–18" };

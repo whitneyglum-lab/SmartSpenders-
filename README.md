@@ -1,6 +1,6 @@
 # SmartSpenders
 
-A family money app for ages 5 to 18. Kids save for real dreams, earn by being useful, and look back at what was worth it. Grown-ups hold the real money and cheer from the side.
+A family money app for kids of any age, up to 18. Kids save for real dreams, earn by being useful, and look back at what was worth it. Grown-ups hold the real money and cheer from the side.
 
 > "Money is not just for buying things. Money is a tool to create freedom, experiences, opportunities, security, and joy."
 
@@ -47,7 +47,7 @@ One app for everyone in the family. Kids tap their name; grown-ups use a PIN. St
 - Everything still works without a signal. What was done waits on the device, sends itself later, and only counts once.
 - Lost a tablet? Remove it in Settings, and it forgets the family the next time it's online.
 
-It looks and talks differently at 5–8, 9–12 and 13–18, and moves up on its own as they grow.
+It looks and talks differently up to 8, at 9–12 and at 13–18, and moves up on its own as they grow.
 
 ## Running it
 

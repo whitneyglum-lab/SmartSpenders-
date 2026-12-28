@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { newKid, setView, updateKid } from "../kid";
+import { ageFrom, newKid, setView, updateKid } from "../kid";
 import { viewFor } from "../selectors";
 import { conversationStarters } from "../starters";
 import { ageNow } from "../time";
@@ -21,11 +21,24 @@ describe("updateKid", () => {
     const kid = updateKid(makeKid({ age: 8 }), { age: 10 }, ctx(later));
     expect(ageNow(kid, later)).toBe(10);
   });
-  test("refuses an empty name, an age outside 5 to 18, or a split that isn't 100%", () => {
+  test("takes any age up to 18, babies too", () => {
+    for (const age of [0, 1, 3, 18]) expect(ageNow(updateKid(makeKid(), { age }, ctx()), NOW)).toBe(age);
+  });
+  test("refuses an empty name, an age that isn't 0 to 18, or a split that isn't 100%", () => {
     expect(() => updateKid(makeKid(), { name: "  " }, ctx())).toThrow();
-    expect(() => updateKid(makeKid(), { age: 3 }, ctx())).toThrow();
+    for (const age of [-1, 3.5, 19]) expect(() => updateKid(makeKid(), { age }, ctx())).toThrow();
     expect(() => updateKid(makeKid(), { split: { goal: 10, spend: 50, give: 20, vault: 10 } }, ctx())).toThrow();
   });
+});
+
+test("an age box counts once it holds a whole number up to 18, and an empty one is not a baby", () => {
+  expect(["0", "3", " 5 ", "18"].map(ageFrom)).toEqual([0, 3, 5, 18]);
+  expect(["", " ", "19", "3.5", "-1", "two"].map(ageFrom)).toEqual([null, null, null, null, null, null]);
+});
+
+test("a new kid is held to the same ages", () => {
+  expect(newKid({ name: "Bo", age: 3, weekly: 0, payday: 6 }, ctx()).age).toBe(3);
+  expect(() => newKid({ name: "Bo", age: 40, weekly: 0, payday: 6 }, ctx())).toThrow();
 });
 
 test("a new kid saves most of what they earn for a goal, with some for fun", () =>

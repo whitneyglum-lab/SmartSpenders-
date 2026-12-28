@@ -678,6 +678,54 @@ await Promise.all([
     await server.close();
   }),
 
+  story("a three-year-old joins in", { at: WEDNESDAY }, async (h, did) => {
+    const button = (name) => h.page.getByRole("button", { name, exact: true }).last();
+    await h.tap("Set up our family");
+    await h.type("What do the kids call you?", "Mom");
+    await h.tap("Next");
+    await h.pin("2468");
+    await h.see("Once more to be sure");
+    await h.pin("2468");
+    await h.type("Their first name", "Maya");
+    assert.equal(await button("Create our family").isDisabled(), true, "an empty age isn't a baby");
+    await h.type("Age", "5");
+    await h.tap("Create our family");
+    await h.see("Who's here?");
+    did("adding a kid");
+
+    await asParent(h, "Maya");
+    await h.pick("Money setup");
+    await h.tap("Change name, age and picture");
+    await h.sheet("About them");
+    await h.type("Age", "");
+    assert.equal(await button("Save").isDisabled(), true, "an empty age can't be saved");
+    await h.type("Age", "3");
+    await h.shot("three-correcting-age");
+    await h.tap("Save");
+    await h.closed();
+    await h.see("Maya, 3");
+    did("correcting the age to 3");
+
+    await parentDone(h);
+    await h.tap("Maya");
+    await h.see(/Hi Maya!/);
+    for (const [i, choose] of [null, null, "Zoo day", "Animal shelter", "First real bike", null].entries()) {
+      if (choose) await h.pick(new RegExp(choose));
+      await h.shot(`three-setup-${i}`);
+      await h.tap("Next");
+    }
+    await h.see("Your Vault at age 10");
+    await h.shot("three-setup-6");
+    await h.tap("Start");
+    await h.page.locator("canvas").waitFor();
+    await h.shot("three-home");
+    did("setting up as a three-year-old");
+    for (const tab of ["Goals", "Earn", "Vault", "Look back"]) {
+      await h.tab(tab);
+      await h.shot(`three-${tab}`);
+    }
+  }),
+
   story("a forgotten PIN takes a day to clear", { at: WEDNESDAY }, async (h, did) => {
     await setUp(h, did);
     await h.tap("Switch person");

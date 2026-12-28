@@ -3,7 +3,7 @@ import { View } from "react-native";
 import { AVATARS } from "../content/kid";
 import { addMoney, correctBalance, releaseVault, sendCheer, sendGift, takeGiftBack } from "../domain/bank";
 import { removeKid } from "../domain/family";
-import { updateKid, type KidPatch } from "../domain/kid";
+import { ageFrom, MAX_AGE, updateKid, type KidPatch } from "../domain/kid";
 import { balances } from "../domain/ledger";
 import { fmt } from "../domain/money";
 import { editOpportunity, postOpportunity, removeOpportunity } from "../domain/opportunities";
@@ -570,13 +570,13 @@ function Profile({ onClose }: FormProps) {
   const [name, setName] = useState(kid.name);
   const [ageText, setAgeText] = useState(String(ageNow(kid, now)));
   const [avatar, setAvatar] = useState(kid.avatar);
-  const age = Number(ageText);
+  const age = ageFrom(ageText);
   return (
     <>
       <Field label="First name" value={name} onChangeText={setName} maxLength={24} />
-      <Field label="Age" value={ageText} onChangeText={setAgeText} inputMode="numeric" maxLength={2} hint="Goes up by itself each year. The app's look follows it at 9 and 13." />
-      <EmojiPicker label="Picture" options={AVATARS[tierFor(age || 5)]} value={avatar} onChange={setAvatar} />
-      <Button label="Save" onPress={() => save({ name, avatar, ...(age !== ageNow(kid, now) && { age }) })} />
+      <Field label="Age" value={ageText} onChangeText={setAgeText} inputMode="numeric" maxLength={2} hint={age === null ? `Any age up to ${MAX_AGE}. Put 0 for a baby.` : "Goes up by itself each year. The app's look follows it at 9 and 13."} />
+      <EmojiPicker label="Picture" options={AVATARS[tierFor(age ?? 0)]} value={avatar} onChange={setAvatar} />
+      <Button label="Save" disabled={age === null} onPress={() => age !== null && save({ name, avatar, ...(age !== ageNow(kid, now) && { age }) })} />
     </>
   );
 }
